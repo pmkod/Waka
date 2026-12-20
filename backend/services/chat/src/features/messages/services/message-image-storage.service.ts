@@ -1,23 +1,25 @@
-import {
-	deleteDiscussionFile,
-	getDiscussionFile,
-	setDiscussionFile,
-} from "@/core/services/storage.service";
+import { Injectable } from "@nestjs/common";
+import { StorageService } from "@/core/services/storage.service";
 
-const setMessageImage = async ({
-	file,
-	fileName,
-}: {
-	file: File;
-	fileName: string;
-}) => {
-	await setDiscussionFile({ file, fileName });
-};
+@Injectable()
+export class MessageImageStorageService {
+	constructor(private readonly storageService: StorageService) {}
 
-const getMessageImage = (fileName: string) => getDiscussionFile(fileName);
+	async setMessageImage({
+		file,
+		fileName,
+	}: {
+		file: Buffer | Uint8Array | File;
+		fileName: string;
+	}) {
+		await this.storageService.setDiscussionFile({ file, fileName });
+	}
 
-const deleteMessageImage = async (fileName: string) => {
-	await deleteDiscussionFile(fileName);
-};
+	getMessageImage(fileName: string) {
+		return this.storageService.getDiscussionFile(fileName);
+	}
 
-export { deleteMessageImage, getMessageImage, setMessageImage };
+	async deleteMessageImage(fileName: string) {
+		await this.storageService.deleteDiscussionFile(fileName);
+	}
+}

@@ -1,17 +1,20 @@
-import type { Context } from "hono";
+import type { Request } from "express";
 
 const normalizeHeader = (value: string | undefined, maxLength: number) => {
 	const normalizedValue = value?.trim();
 	return normalizedValue ? normalizedValue.slice(0, maxLength) : null;
 };
 
-const getRequestClientMetadata = (c: Context) => ({
+const readHeader = (request: Request, name: string): string | undefined => {
+	const value = request.headers[name.toLowerCase()];
+	return Array.isArray(value) ? value[0] : value;
+};
+
+export const getRequestClientMetadata = (request: Request) => ({
 	ipAddress: normalizeHeader(
-		c.req.header("x-forwarded-for")?.split(",")[0] ??
-			c.req.header("x-real-ip"),
+		readHeader(request, "x-forwarded-for")?.split(",")[0] ??
+			readHeader(request, "x-real-ip"),
 		255,
 	),
-	userAgent: normalizeHeader(c.req.header("user-agent"), 1024),
+	userAgent: normalizeHeader(readHeader(request, "user-agent"), 1024),
 });
-
-export { getRequestClientMetadata };

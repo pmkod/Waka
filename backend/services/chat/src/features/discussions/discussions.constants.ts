@@ -1,12 +1,5 @@
-const DiscussionsRoutesTag = "Discussions";
-const DiscussionMembersRoutesTag = "Discussion members";
+export const DiscussionsRoutesTag = "Discussions";
+export const DiscussionMembersRoutesTag = "Discussion members";
 
-const DiscussionTypes = ["PRIVATE", "GROUP"] as const;
-const EditableDiscussionMemberRoles = ["ADMIN", "MEMBER"] as const;
-
-export {
-	DiscussionMembersRoutesTag,
-	DiscussionsRoutesTag,
-	DiscussionTypes,
-	EditableDiscussionMemberRoles,
-};
+export const DiscussionTypes = ["PRIVATE", "GROUP"] as const;
+export const EditableDiscussionMemberRoles = ["ADMIN", "MEMBER"] as const;

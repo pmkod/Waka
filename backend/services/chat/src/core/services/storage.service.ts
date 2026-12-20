@@ -1,32 +1,44 @@
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { S3Client } from "bun";
-import { Configurations } from "../configurations";
+import type { EnvConfig } from "@/core/config/env.schema";
 
-const s3Client = new S3Client({
-	accessKeyId: Configurations.storage.s3.accessKeyId,
-	secretAccessKey: Configurations.storage.s3.secretAccessKey,
-	bucket: Configurations.storage.s3.bucket,
-	endpoint: Configurations.storage.s3.endpoint,
-});
+@Injectable()
+export class StorageService {
+	private readonly s3Client: S3Client;
+	private readonly bucket: string;
 
-const setDiscussionFile = async ({
-	file,
-	fileName,
-}: {
-	file: File | Blob | ArrayBuffer | Uint8Array;
-	fileName: string;
-}) => {
-	await s3Client.write(fileName, file, {
-		bucket: Configurations.storage.s3.bucket,
-	});
-};
+	constructor(configService: ConfigService<EnvConfig, true>) {
+		this.bucket = configService.get("S3_DISCUSSION_BUCKET", { infer: true });
+		this.s3Client = new S3Client({
+			accessKeyId: configService.get("S3_ACCESS_KEY_ID", { infer: true }),
+			secretAccessKey: configService.get("S3_SECRET_ACCESS_KEY", {
+				infer: true,
+			}),
+			bucket: this.bucket,
+			endpoint: configService.get("S3_ENDPOINT", { infer: true }),
+		});
+	}
 
-const getDiscussionFile = (fileName: string) =>
-	s3Client.file(fileName, { bucket: Configurations.storage.s3.bucket });
+	async setDiscussionFile({
+		file,
+		fileName,
+	}: {
+		file: File | Blob | ArrayBuffer | Uint8Array;
+		fileName: string;
+	}) {
+		await this.s3Client.write(fileName, file, {
+			bucket: this.bucket,
+		});
+	}
 
-const deleteDiscussionFile = async (fileName: string) => {
-	await s3Client.delete(fileName, {
-		bucket: Configurations.storage.s3.bucket,
-	});
-};
+	getDiscussionFile(fileName: string) {
+		return this.s3Client.file(fileName, { bucket: this.bucket });
+	}
 
-export { deleteDiscussionFile, getDiscussionFile, setDiscussionFile };
+	async deleteDiscussionFile(fileName: string) {
+		await this.s3Client.delete(fileName, {
+			bucket: this.bucket,
+		});
+	}
+}

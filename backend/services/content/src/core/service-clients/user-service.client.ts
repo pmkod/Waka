@@ -1,69 +1,87 @@
-import { Configurations } from "../configurations";
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import type { KyInstance } from "ky";
+import type { EnvConfig } from "@/core/config/env.schema";
 import { internalHttpClient } from "../http-clients/internal.http-client";
+import { removeDuplicateStrings } from "../utils/array.utils";
 
-type UserProfileFileDto = {
+export type UserProfileFileDto = {
 	filename: string;
 };
 
-type FetchActiveUsersBatchResponse = {
-	users: {
-		id: string;
-		username: string;
-		fullName?: string | null;
-		lowQualityProfilePictureFile?: UserProfileFileDto | null;
-		bestQualityProfilePictureFile?: UserProfileFileDto | null;
-	}[];
+export type ActiveUserDto = {
+	id: string;
+	username: string;
+	fullName?: string | null;
+	lowQualityProfilePictureFile?: UserProfileFileDto | null;
+	bestQualityProfilePictureFile?: UserProfileFileDto | null;
 };
 
-type FetchActiveUserResponse = {
-	user: {
-		id: string;
-		username: string;
-		fullName?: string | null;
-		lowQualityProfilePictureFile?: UserProfileFileDto | null;
-		bestQualityProfilePictureFile?: UserProfileFileDto | null;
-	} | null;
+export type FetchActiveUsersBatchResponse = {
+	users: ActiveUserDto[];
 };
 
-type BlockRelationshipIdsDto = {
+export type FetchActiveUserResponse = {
+	user: ActiveUserDto | null;
+};
+
+export type BlockRelationshipIdsDto = {
 	blockedUserIds: string[];
 	blockedByUserIds: string[];
 };
 
-const userServiceHttpClient = internalHttpClient.extend({
-	prefix: Configurations.server.userServiceUrl,
-});
+@Injectable()
+export class UserServiceClient {
+	private readonly httpClient: KyInstance;
 
-const userServiceClient = {
+	constructor(configService: ConfigService<EnvConfig, true>) {
+		this.httpClient = internalHttpClient.extend({
+			prefix: configService.get("USER_SERVICE_URL", { infer: true }),
+		});
+	}
+
 	async fetchActiveUser(userId: string): Promise<FetchActiveUserResponse> {
-		return await userServiceHttpClient
+		return await this.httpClient
 			.get(`internal/user/get-active-user/${encodeURIComponent(userId)}`)
 			.json<FetchActiveUserResponse>();
-	},
+	}
 
 	async fetchActiveUsersBatch(
 		userIds: string[],
 	): Promise<FetchActiveUsersBatchResponse> {
-		return await userServiceHttpClient
+		const uniqueUserIds = removeDuplicateStrings(userIds);
+		if (uniqueUserIds.length === 0) {
+			return { users: [] };
+		}
+
+		return await this.httpClient
 			.post("internal/user/get-active-users-batch", {
-				json: { userIds: userIds },
+				json: { userIds: uniqueUserIds },
 			})
 			.json<FetchActiveUsersBatchResponse>();
-	},
+	}
 
-	async checkBlockRelationships(userId: string, otherUserIds: string[]) {
-		return await userServiceHttpClient
+	async checkBlockRelationships(
+		userId: string,
+		otherUserIds: string[],
+	): Promise<BlockRelationshipIdsDto> {
+		const uniqueOtherUserIds = removeDuplicateStrings(otherUserIds);
+		if (uniqueOtherUserIds.length === 0) {
+			return { blockedUserIds: [], blockedByUserIds: [] };
+		}
+
+		return await this.httpClient
 			.post("internal/user/check-block-relationships", {
-				json: { userId, otherUserIds },
+				json: { userId, otherUserIds: uniqueOtherUserIds },
 			})
 			.json<BlockRelationshipIdsDto>();
-	},
+	}
 
 	async fetchFollowingIds(userId: string) {
-		return await userServiceHttpClient
+		return await this.httpClient
 			.get(`internal/user/get-following-ids/${encodeURIComponent(userId)}`)
 			.json<{ userIds: string[] }>();
-	},
+	}
 
 	async updatePostCount({
 		userId,
@@ -72,11 +90,9 @@ const userServiceClient = {
 		userId: string;
 		delta: -1 | 1;
 	}): Promise<void> {
-		await userServiceHttpClient.patch(
+		await this.httpClient.patch(
 			`internal/user/update-post-count/${encodeURIComponent(userId)}`,
 			{ json: { delta } },
 		);
-	},
-};
-
-export { userServiceClient };
+	}
+}

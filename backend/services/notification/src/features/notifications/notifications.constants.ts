@@ -4,11 +4,7 @@ import {
 	NotificationEventTypesValues,
 } from "../../../../../shared/notification.constants";
 
-const NotificationsRoutesTag = "Notifications";
+export const NotificationsRoutesTag = "Notifications";
 
-export {
-	NotificationEventTypes,
-	NotificationEventTypesValues,
-	NotificationsRoutesTag,
-};
+export { NotificationEventTypes, NotificationEventTypesValues };
 export type { NotificationEventType };

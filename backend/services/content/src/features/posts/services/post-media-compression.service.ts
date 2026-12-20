@@ -1,33 +1,38 @@
+import { Injectable, Logger } from "@nestjs/common";
 import sharp from "sharp";
 import { PostMediaCompressionFormat } from "../posts.constants";
 
-type CompressPostMediaFileParams = {
-	file: File;
-	quality: number; // 0 to 100
-};
+@Injectable()
+export class PostMediaCompressionService {
+	private readonly logger = new Logger(PostMediaCompressionService.name);
 
-const compressPostMediaFile = async (
-	params: CompressPostMediaFileParams,
-): Promise<File> => {
-	const { file, quality } = params;
+	async compressPostMediaFile({
+		buffer,
+		mimeType,
+		quality,
+	}: {
+		buffer: Buffer;
+		mimeType: string;
+		quality: number;
+	}): Promise<{ buffer: Buffer; mimeType: string }> {
+		if (!mimeType.startsWith("image/")) {
+			return { buffer, mimeType };
+		}
 
-	if (!file.type.startsWith("image/")) {
-		return file;
+		try {
+			const result = await sharp(buffer)
+				.toFormat(PostMediaCompressionFormat.ext, { quality })
+				.toBuffer();
+
+			return {
+				buffer: result,
+				mimeType: PostMediaCompressionFormat.mime,
+			};
+		} catch (error) {
+			this.logger.warn(
+				`Image compression fallback to original file: ${String(error)}`,
+			);
+			return { buffer, mimeType };
+		}
 	}
-
-	try {
-		const arrayBuffer = await file.arrayBuffer();
-		const result = await sharp(arrayBuffer)
-			.toFormat(PostMediaCompressionFormat.ext, { quality })
-			.toBuffer();
-
-		return new File([result], "", {
-			type: PostMediaCompressionFormat.mime,
-		});
-	} catch (error) {
-		console.warn("Image compression fallback to original file:", error);
-		return file;
-	}
-};
-
-export { compressPostMediaFile };
+}

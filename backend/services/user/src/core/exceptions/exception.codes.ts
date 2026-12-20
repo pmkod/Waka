@@ -1,8 +1,9 @@
-const ExceptionCodes = {
+export const ExceptionCodes = {
 	something_went_wrong: "exception_something_went_wrong",
 	exception_something_went_wrong: "exception_something_went_wrong",
 	unauthorized: "exception_unauthorized",
 	exception_unauthorized: "exception_unauthorized",
+	validation_error: "exception_validation_error",
 	incorrect_email_or_password: "exception_incorrect_email_or_password",
 	exception_incorrect_email_or_password:
 		"exception_incorrect_email_or_password",
@@ -45,5 +46,3 @@ const ExceptionCodes = {
 	cannot_follow_blocked_user: "exception_cannot_follow_blocked_user",
 	exception_cannot_follow_blocked_user: "exception_cannot_follow_blocked_user",
 } as const;
-
-export { ExceptionCodes };

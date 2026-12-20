@@ -1,3 +1,1 @@
-const ReportsRoutesTag = "Reports";
-
-export { ReportsRoutesTag };
+export const ReportsRoutesTag = "Reports";

@@ -1,8 +1,9 @@
-const ExceptionCodes = {
+export const ExceptionCodes = {
 	something_went_wrong: "exception_something_went_wrong",
 	exception_something_went_wrong: "exception_something_went_wrong",
 	unauthorized: "exception_unauthorized",
 	exception_unauthorized: "exception_unauthorized",
+	validation_error: "exception_validation_error",
 	discussion_not_found: "exception_discussion_not_found",
 	exception_discussion_not_found: "exception_discussion_not_found",
 	group_operation_required: "exception_group_operation_required",
@@ -88,5 +89,3 @@ const ExceptionCodes = {
 	exception_deleted_message_edit_forbidden:
 		"exception_deleted_message_edit_forbidden",
 } as const;
-
-export { ExceptionCodes };

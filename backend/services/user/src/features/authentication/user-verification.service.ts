@@ -1,41 +1,46 @@
-import { HttpStatus } from "@/core/constants/http-status";
-import { prisma } from "@/core/databases";
+import { HttpStatus, Injectable } from "@nestjs/common";
+import { AppException } from "@/core/exceptions/app.exception";
 import { ExceptionCodes } from "@/core/exceptions/exception.codes";
-import { Exception } from "@/core/exceptions/exception";
+import { PrismaService } from "@/core/prisma/prisma.service";
 
-type VerifyParams = {
-	id: string;
-	token: string;
-	goal: string;
-};
+@Injectable()
+export class UserVerificationService {
+	constructor(private readonly prisma: PrismaService) {}
 
-const verifyIfUserVerificationCompleted = async ({ id, token, goal }: VerifyParams) => {
-	const userVerification = await prisma.userVerification.findFirst({
-		where: {
-			id,
-			token,
-			goal,
-			disabledAt: null,
-		},
-	});
-
-	if (!userVerification) {
-		throw new Exception({
-			code: ExceptionCodes.verification_not_found_or_expired,
-			message: "Verification process invalid or expired",
-			status: HttpStatus.BAD_REQUEST.code,
+	async verifyIfUserVerificationCompleted({
+		id,
+		token,
+		goal,
+	}: {
+		id: string;
+		token: string;
+		goal: string;
+	}) {
+		const userVerification = await this.prisma.userVerification.findFirst({
+			where: {
+				id,
+				token,
+				goal,
+				disabledAt: null,
+			},
 		});
+
+		if (!userVerification) {
+			throw new AppException({
+				code: ExceptionCodes.verification_not_found_or_expired,
+				message: "Verification process invalid or expired",
+				status: HttpStatus.BAD_REQUEST,
+			});
+		}
+
+		if (!userVerification.verifiedAt) {
+			throw new AppException({
+				code: ExceptionCodes.verification_not_completed,
+				message: "User verification code has not been validated yet",
+				status: HttpStatus.BAD_REQUEST,
+			});
+		}
+
+		return userVerification;
 	}
-
-	if (!userVerification.verifiedAt) {
-		throw new Exception({
-			code: ExceptionCodes.verification_not_completed,
-			message: "User verification code has not been validated yet",
-			status: HttpStatus.BAD_REQUEST.code,
-		});
-	}
-
-	return userVerification;
-};
-
-export { verifyIfUserVerificationCompleted };
+}

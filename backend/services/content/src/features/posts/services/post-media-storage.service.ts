@@ -1,25 +1,25 @@
-import { Configurations } from "@/core/configurations";
-import { getFile, setFile } from "@/core/services/storage.service";
+import { Injectable } from "@nestjs/common";
+import { StorageService } from "@/core/services/storage.service";
 
-type GetPostMediaFileParams = {
-	fileName: string;
-};
+@Injectable()
+export class PostMediaStorageService {
+	constructor(private readonly storageService: StorageService) {}
 
-const getPostMediaFile = async ({ fileName }: GetPostMediaFileParams) => {
-	return getFile({
-		bucket: Configurations.storage.s3.bucket,
-		fileName,
-	});
-};
+	async getPostMediaFile({ fileName }: { fileName: string }) {
+		return this.storageService.getFile({ fileName });
+	}
 
-const setPostMediaFile = async ({
-	file,
-	filename,
-}: {
-	file: File;
-	filename: string;
-}) => {
-	await setFile({ file, filename, bucket: Configurations.storage.s3.bucket });
-};
+	async setPostMediaFile({
+		file,
+		filename,
+	}: {
+		file: Buffer | Uint8Array | File;
+		filename: string;
+	}) {
+		await this.storageService.setFile({ file, filename });
+	}
 
-export { setPostMediaFile, getPostMediaFile };
+	async deletePostMediaFile({ fileName }: { fileName: string }) {
+		await this.storageService.deleteFile({ fileName });
+	}
+}

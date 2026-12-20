@@ -1,4 +1,2 @@
-const removeDuplicateStrings = (values: string[]): string[] =>
+export const removeDuplicateStrings = (values: string[]): string[] =>
 	Array.from(new Set(values));
-
-export { removeDuplicateStrings };

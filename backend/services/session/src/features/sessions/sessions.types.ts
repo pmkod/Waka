@@ -1,4 +1,4 @@
-type Session = {
+export type Session = {
 	id: string;
 	active: boolean;
 	logoutAt: string | null;
@@ -7,5 +7,3 @@ type Session = {
 	userAgent: string | null;
 	createdAt: string;
 };
-
-export type { Session };

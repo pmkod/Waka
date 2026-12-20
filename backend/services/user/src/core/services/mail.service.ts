@@ -1,12 +1,19 @@
-type SendMailParams = {
+import { Injectable, Logger } from "@nestjs/common";
+
+export type SendMailParams = {
 	receiver: string;
 	subject: string;
 	content: string;
 };
 
-const sendMail = async ({ receiver, subject, content }: SendMailParams) => {
-	console.log(`[MAIL SERVICE] To: ${receiver} | Subject: ${subject} | Content: ${content}`);
-	return true;
-};
+@Injectable()
+export class MailService {
+	private readonly logger = new Logger(MailService.name);
 
-export { sendMail };
+	async sendMail({ receiver, subject, content }: SendMailParams) {
+		this.logger.log(
+			`[MAIL SERVICE] To: ${receiver} | Subject: ${subject} | Content: ${content}`,
+		);
+		return true;
+	}
+}

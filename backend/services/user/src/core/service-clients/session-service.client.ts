@@ -1,47 +1,52 @@
-import { HTTPError } from "ky";
-import { Configurations } from "@/core/configurations";
-import { HttpStatus } from "@/core/constants/http-status";
-import { Exception } from "@/core/exceptions/exception";
-import { internalHttpClient } from "@/core/http-clients/internal.http-client";
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import type { KyInstance } from "ky";
+import type { EnvConfig } from "@/core/config/env.schema";
+import { internalHttpClient } from "../http-clients/internal.http-client";
 
-type Session = {
+export type Session = {
 	id: string;
 	token: string;
 };
 
-type CreateSessionInput = {
+export type CreateSessionInput = {
 	userId: string;
 	ipAddress: string | null;
 	userAgent: string | null;
 };
 
-type CreateSessionResponse = {
+export type CreateSessionResponse = {
 	session: Session;
 };
 
-type DisableSessionInput = {
+export type DisableSessionInput = {
 	userId: string;
 	sessionId: string;
 };
 
-const sessionServiceHttpClient = internalHttpClient.extend({
-	prefix: Configurations.server.sessionServiceUrl,
-});
+@Injectable()
+export class SessionServiceClient {
+	private readonly httpClient: KyInstance;
 
-const sessionServiceClient = {
+	constructor(configService: ConfigService<EnvConfig, true>) {
+		this.httpClient = internalHttpClient.extend({
+			prefix: configService.get("SESSION_SERVICE_URL", { infer: true }),
+		});
+	}
+
 	async createSession(
 		input: CreateSessionInput,
 	): Promise<CreateSessionResponse> {
-		return await sessionServiceHttpClient
+		return await this.httpClient
 			.post("internal/session/create-session", { json: input })
 			.json<CreateSessionResponse>();
-	},
+	}
 
 	async disableSession({
 		userId,
 		sessionId,
 	}: DisableSessionInput): Promise<void> {
-		await sessionServiceHttpClient.patch(
+		await this.httpClient.patch(
 			`session/disable-session/${encodeURIComponent(sessionId)}`,
 			{
 				headers: {
@@ -50,7 +55,5 @@ const sessionServiceClient = {
 				},
 			},
 		);
-	},
-};
-
-export { sessionServiceClient };
+	}
+}

@@ -1,28 +1,34 @@
+import { Injectable, Logger } from "@nestjs/common";
 import sharp from "sharp";
 
-type CompressProfileMediaFileParams = {
-	file: File;
-	quality: number;
-};
+@Injectable()
+export class ProfileMediaCompressionService {
+	private readonly logger = new Logger(ProfileMediaCompressionService.name);
 
-const compressProfileMediaFile = async ({
-	file,
-	quality,
-}: CompressProfileMediaFileParams): Promise<File> => {
-	if (!file.type.startsWith("image/")) {
-		return file;
+	async compressProfileMediaFile({
+		buffer,
+		mimeType,
+		quality,
+	}: {
+		buffer: Buffer;
+		mimeType: string;
+		quality: number;
+	}): Promise<{ buffer: Buffer; mimeType: string }> {
+		if (!mimeType.startsWith("image/")) {
+			return { buffer, mimeType };
+		}
+
+		try {
+			const result = await sharp(buffer)
+				.toFormat("webp", { quality })
+				.toBuffer();
+
+			return { buffer: result, mimeType: "image/webp" };
+		} catch (error) {
+			this.logger.warn(
+				`Profile image compression fallback to original file: ${String(error)}`,
+			);
+			return { buffer, mimeType };
+		}
 	}
-
-	try {
-		const result = await sharp(await file.arrayBuffer())
-			.toFormat("webp", { quality })
-			.toBuffer();
-
-		return new File([result], "", { type: "image/webp" });
-	} catch (error) {
-		console.warn("Profile image compression fallback to original file:", error);
-		return file;
-	}
-};
-
-export { compressProfileMediaFile };
+}

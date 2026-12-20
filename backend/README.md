@@ -5,7 +5,7 @@ Ce backend suit une architecture microservices identique à celle du projet Ecom
 ## Stack Technique
 
 - **Runtime** : Bun
-- **Framework HTTP & OpenAPI** : Hono + `@hono/zod-openapi` + `@scalar/hono-api-reference`
+- **Framework HTTP & OpenAPI** : NestJS 12 + Zod (Standard Schema `StandardSchemaValidationPipe`) + `@nestjs/swagger` + `@scalar/nestjs-api-reference`
 - **ORM & DB** : Prisma 7 + `@prisma/adapter-pg` + PostgreSQL
 - **Gateway** : Custom Bun + Hono API Gateway (`backend/gateway`)
 - **Authentification** : Centralisée dans la Gateway. L'identité vérifiée est transmise aux microservices via les en-têtes `X-Authenticated-User-Id` et `X-Authenticated-Session-Id`.

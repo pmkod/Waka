@@ -1,3 +1,1 @@
-const BookmarksRoutesTag = "Bookmarks";
-
-export { BookmarksRoutesTag };
+export const BookmarksRoutesTag = "Bookmarks";

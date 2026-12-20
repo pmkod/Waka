@@ -1,8 +1,9 @@
-import { prisma } from "@/core/databases";
+import { Injectable } from "@nestjs/common";
 import { uniqueValues } from "@/core/functions/collection.functions";
+import { PrismaService } from "@/core/prisma/prisma.service";
 import type { Prisma } from "@/generated/prisma/client";
 
-const postMediaWithFileIdsSelect = {
+export const postMediaWithFileIdsSelect = {
 	id: true,
 	postId: true,
 	position: true,
@@ -12,50 +13,53 @@ const postMediaWithFileIdsSelect = {
 	highQualityFileId: true,
 } satisfies Prisma.PostMediaSelect;
 
-type PostMediaWithFileIds = Prisma.PostMediaGetPayload<{
+export type PostMediaWithFileIds = Prisma.PostMediaGetPayload<{
 	select: typeof postMediaWithFileIdsSelect;
 }>;
 
-const hydratePostMediaFiles = async <
-	TPost extends { medias: PostMediaWithFileIds[] },
->(posts: TPost[]) => {
-	const fileIds = uniqueValues(
-		posts
-			.flatMap((post) =>
-				post.medias.flatMap((media) => [
-					media.lowQualityFileId,
-					media.highQualityFileId,
-				]),
-			)
-			.filter((fileId): fileId is string => Boolean(fileId)),
-	);
+@Injectable()
+export class PostMediaFilesService {
+	constructor(private readonly prisma: PrismaService) {}
 
-	const files =
-		fileIds.length > 0
-			? await prisma.file.findMany({
-					where: { id: { in: fileIds } },
-					select: {
-						id: true,
-						mimeType: true,
-						filename: true,
-						createdAt: true,
-					},
-				})
-			: [];
-	const filesById = new Map(files.map((file) => [file.id, file]));
+	async hydratePostMediaFiles<TPost extends { medias: PostMediaWithFileIds[] }>(
+		posts: TPost[],
+	) {
+		const fileIds = uniqueValues(
+			posts
+				.flatMap((post) =>
+					post.medias.flatMap((media) => [
+						media.lowQualityFileId,
+						media.highQualityFileId,
+					]),
+				)
+				.filter((fileId): fileId is string => Boolean(fileId)),
+		);
 
-	return posts.map((post) => ({
-		...post,
-		medias: post.medias.map((media) => ({
-			...media,
-			lowQualityFile: media.lowQualityFileId
-				? (filesById.get(media.lowQualityFileId) ?? null)
-				: null,
-			highQualityFile: media.highQualityFileId
-				? (filesById.get(media.highQualityFileId) ?? null)
-				: null,
-		})),
-	}));
-};
+		const files =
+			fileIds.length > 0
+				? await this.prisma.file.findMany({
+						where: { id: { in: fileIds } },
+						select: {
+							id: true,
+							mimeType: true,
+							filename: true,
+							createdAt: true,
+						},
+					})
+				: [];
+		const filesById = new Map(files.map((file) => [file.id, file]));
 
-export { hydratePostMediaFiles, postMediaWithFileIdsSelect };
+		return posts.map((post) => ({
+			...post,
+			medias: post.medias.map((media) => ({
+				...media,
+				lowQualityFile: media.lowQualityFileId
+					? (filesById.get(media.lowQualityFileId) ?? null)
+					: null,
+				highQualityFile: media.highQualityFileId
+					? (filesById.get(media.highQualityFileId) ?? null)
+					: null,
+			})),
+		}));
+	}
+}

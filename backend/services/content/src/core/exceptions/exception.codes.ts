@@ -1,8 +1,9 @@
-const ExceptionCodes = {
+export const ExceptionCodes = {
 	something_went_wrong: "exception_something_went_wrong",
 	exception_something_went_wrong: "exception_something_went_wrong",
 	unauthorized: "exception_unauthorized",
 	exception_unauthorized: "exception_unauthorized",
+	validation_error: "exception_validation_error",
 	post_not_found: "exception_post_not_found",
 	exception_post_not_found: "exception_post_not_found",
 	comment_not_found: "exception_comment_not_found",
@@ -19,5 +20,3 @@ const ExceptionCodes = {
 	exception_collection_name_already_exists:
 		"exception_collection_name_already_exists",
 } as const;
-
-export { ExceptionCodes };

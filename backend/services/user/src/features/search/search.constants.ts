@@ -1,3 +1,1 @@
-const SearchRoutesTag = "Search";
-
-export { SearchRoutesTag };
+export const SearchRoutesTag = "Search";

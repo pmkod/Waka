@@ -6,47 +6,43 @@ import { USER_VERIFICATION_LIFETIME_IN_MINUTES } from "./authentication.constant
 
 const hashAlgorithm = "argon2id";
 
-const generateUserVerificationCode = (): string => {
+export const generateUserVerificationCode = (): string => {
 	return generateRandomDigits(6);
 };
 
-const hashUserVerificationCode = (code: string) => {
+export const hashUserVerificationCode = (code: string) => {
 	return Bun.password.hash(code, { algorithm: hashAlgorithm });
 };
 
-type CompareUserVerificationCodeToHashParams = {
-	code: string;
-	hash: string;
-};
-
-const compareUserVerificationCodeToHash = ({
+export const compareUserVerificationCodeToHash = ({
 	code,
 	hash,
-}: CompareUserVerificationCodeToHashParams) => {
+}: {
+	code: string;
+	hash: string;
+}) => {
 	return Bun.password.verify(code, hash, hashAlgorithm);
 };
 
-const hashPassword = (password: string) => {
+export const hashPassword = (password: string) => {
 	return Bun.password.hash(password, { algorithm: hashAlgorithm });
 };
 
-type ComparePasswordToHashParams = {
-	password: string;
-	hash: string;
-};
-
-const comparePasswordToHash = ({
+export const comparePasswordToHash = ({
 	password,
 	hash,
-}: ComparePasswordToHashParams) => {
+}: {
+	password: string;
+	hash: string;
+}) => {
 	return Bun.password.verify(password, hash, hashAlgorithm);
 };
 
-const generateUserVerificationToken = (): string => {
+export const generateUserVerificationToken = (): string => {
 	return generateRandomString(32);
 };
 
-const isUserVerificationExpired = (userVerification: {
+export const isUserVerificationExpired = (userVerification: {
 	createdAt: Date;
 }): boolean => {
 	const expirationTime = new Date(
@@ -54,14 +50,4 @@ const isUserVerificationExpired = (userVerification: {
 			USER_VERIFICATION_LIFETIME_IN_MINUTES * 60 * 1000,
 	);
 	return expirationTime < new Date();
-};
-
-export {
-	generateUserVerificationCode,
-	generateUserVerificationToken,
-	hashUserVerificationCode,
-	compareUserVerificationCodeToHash,
-	hashPassword,
-	comparePasswordToHash,
-	isUserVerificationExpired,
 };

@@ -1,10 +1,13 @@
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import type { KyInstance } from "ky";
+import type { EnvConfig } from "@/core/config/env.schema";
 import type { NotificationEventType } from "../../../../../shared/notification.constants";
 import { NotificationEventTypes } from "../../../../../shared/notification.constants";
 import { NotificationGroupKeyBuilder } from "../../../../../shared/notification-group-key.builder";
-import { Configurations } from "../configurations";
 import { internalHttpClient } from "../http-clients/internal.http-client";
 
-type CreateNotificationInput = {
+export type CreateNotificationInput = {
 	recipientId: string;
 	initiatorId: string;
 	eventType: NotificationEventType;
@@ -12,7 +15,7 @@ type CreateNotificationInput = {
 	groupKey: string;
 };
 
-type RemoveNotificationInput = {
+export type RemoveNotificationInput = {
 	eventType: NotificationEventType;
 	recipientId: string;
 	initiatorId: string;
@@ -20,28 +23,27 @@ type RemoveNotificationInput = {
 	groupKey: string;
 };
 
-const notificationServiceHttpClient = internalHttpClient.extend({
-	prefix: Configurations.server.notificationServiceUrl,
-});
+@Injectable()
+export class NotificationServiceClient {
+	private readonly httpClient: KyInstance;
 
-const notificationServiceClient = {
+	constructor(configService: ConfigService<EnvConfig, true>) {
+		this.httpClient = internalHttpClient.extend({
+			prefix: configService.get("NOTIFICATION_SERVICE_URL", { infer: true }),
+		});
+	}
+
 	async createNotification(data: CreateNotificationInput) {
-		await notificationServiceHttpClient.post(
-			"internal/notification/create-notification",
-			{ json: data },
-		);
-	},
+		await this.httpClient.post("internal/notification/create-notification", {
+			json: data,
+		});
+	}
 
 	async removeNotification(data: RemoveNotificationInput) {
-		await notificationServiceHttpClient.post(
-			"internal/notification/remove-notification",
-			{ json: data },
-		);
-	},
-};
+		await this.httpClient.post("internal/notification/remove-notification", {
+			json: data,
+		});
+	}
+}
 
-export {
-	NotificationEventTypes,
-	NotificationGroupKeyBuilder,
-	notificationServiceClient,
-};
+export { NotificationEventTypes, NotificationGroupKeyBuilder };

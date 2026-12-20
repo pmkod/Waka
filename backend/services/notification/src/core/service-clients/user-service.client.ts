@@ -1,7 +1,11 @@
-import { Configurations } from "../configurations";
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import type { KyInstance } from "ky";
+import type { EnvConfig } from "@/core/config/env.schema";
 import { internalHttpClient } from "../http-clients/internal.http-client";
+import { removeDuplicateStrings } from "../utils/array.utils";
 
-type FetchActiveUsersBatchResponse = {
+export type FetchActiveUsersBatchResponse = {
 	users: {
 		id: string;
 		username: string;
@@ -15,35 +19,47 @@ type FetchActiveUsersBatchResponse = {
 	}[];
 };
 
-const userServiceHttpClient = internalHttpClient.extend({
-	prefix: Configurations.server.userServiceUrl,
-});
+@Injectable()
+export class UserServiceClient {
+	private readonly httpClient: KyInstance;
 
-const userServiceClient = {
+	constructor(configService: ConfigService<EnvConfig, true>) {
+		this.httpClient = internalHttpClient.extend({
+			prefix: configService.get("USER_SERVICE_URL", { infer: true }),
+		});
+	}
+
 	async fetchActiveUsersBatch(
 		userIds: string[],
 	): Promise<FetchActiveUsersBatchResponse> {
-		return await userServiceHttpClient
+		const uniqueUserIds = removeDuplicateStrings(userIds);
+		if (uniqueUserIds.length === 0) {
+			return { users: [] };
+		}
+
+		return await this.httpClient
 			.post("internal/user/get-active-users-batch", {
-				json: { userIds: userIds },
+				json: { userIds: uniqueUserIds },
 			})
 			.json<FetchActiveUsersBatchResponse>();
-	},
+	}
 
-	async updateUnseenNotificationsCount(
-		{ userId, delta }: { userId: string; delta: number },
-	): Promise<void> {
-		await userServiceHttpClient.patch(
+	async updateUnseenNotificationsCount({
+		userId,
+		delta,
+	}: {
+		userId: string;
+		delta: number;
+	}): Promise<void> {
+		await this.httpClient.patch(
 			`internal/user/update-unseen-notifications-count/${encodeURIComponent(userId)}`,
 			{ json: { delta } },
 		);
-	},
+	}
 
 	async resetUnseenNotificationCount(userId: string): Promise<void> {
-		await userServiceHttpClient.patch(
+		await this.httpClient.patch(
 			`internal/user/reset-unseen-notification-count/${encodeURIComponent(userId)}`,
 		);
-	},
-};
-
-export { userServiceClient };
+	}
+}

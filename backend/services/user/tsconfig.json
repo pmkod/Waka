@@ -5,18 +5,15 @@
 		"target": "esnext",
 		"moduleResolution": "bundler",
 		"moduleDetection": "force",
+		"experimentalDecorators": true,
+		"emitDecoratorMetadata": true,
 		"allowImportingTsExtensions": true,
 		"noEmit": true,
-		"composite": true,
 		"strict": true,
-		"downlevelIteration": true,
 		"skipLibCheck": true,
-		"jsx": "react-jsx",
-		"jsxImportSource": "hono/jsx",
 		"baseUrl": ".",
 		"paths": {
 			"@/*": ["./src/*"]
 		}
-	},
-	"include": ["src/**/*.ts", "../../shared/**/*.ts"]
+	}
 }

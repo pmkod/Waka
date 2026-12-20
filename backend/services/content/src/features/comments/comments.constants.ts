@@ -1,3 +1,1 @@
-const CommentsRoutesTag = "Comments";
-
-export { CommentsRoutesTag };
+export const CommentsRoutesTag = "Comments";

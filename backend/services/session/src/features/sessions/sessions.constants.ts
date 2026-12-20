@@ -1,3 +1,1 @@
-const SessionsRoutesTag = "Sessions";
-
-export { SessionsRoutesTag };
+export const SessionsRoutesTag = "Sessions";
