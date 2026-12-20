@@ -11,7 +11,12 @@ import {
 	Res,
 	StreamableFile,
 } from "@nestjs/common";
-import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import {
+	ApiOkResponse,
+	ApiOperation,
+	ApiProduces,
+	ApiTags,
+} from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { AppException } from "@/core/exceptions/app.exception";
@@ -61,6 +66,11 @@ export class MediaController {
 	}
 
 	@Get("get-video/:fileName")
+	@ApiProduces("video/mp4", "video/webm", "video/ogg", "video/quicktime")
+	@ApiOkResponse({
+		description: "Video stream",
+		schema: { type: "string", format: "binary" },
+	})
 	@ApiOperation({
 		summary: "Serve video file from S3 with Range streaming support",
 	})

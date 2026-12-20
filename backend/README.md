@@ -77,7 +77,7 @@ cd backend
 
 ## Documentation des APIs (Scalar)
 
-Chaque service propose une interface interactive de documentation :
+Chaque service propose une interface interactive de documentation (schémas de requêtes dérivés des schémas Zod Standard Schema et schémas de réponses générés automatiquement à partir des types de retour TypeScript) :
 
 - **User Service** : `http://localhost:8001/scalar`
 - **Content Service** : `http://localhost:8002/scalar`

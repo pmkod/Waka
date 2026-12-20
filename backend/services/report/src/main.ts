@@ -7,6 +7,7 @@ import type { Request, Response } from "express";
 import { AppModule } from "./app.module";
 import type { EnvConfig } from "./core/config/env.schema";
 import { Environments } from "./core/constants/environment.constants";
+import { enrichOpenApiDocumentWithResponses } from "./core/openapi/enrich-openapi-responses";
 
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule);
@@ -21,10 +22,13 @@ async function bootstrap() {
 			.setTitle("Social Media Report Service API")
 			.setVersion("1.0.0")
 			.build();
-		const document = SwaggerModule.createDocument(app, swaggerConfig);
+		const baseDocument = SwaggerModule.createDocument(app, swaggerConfig);
+		let enrichedDocument: ReturnType<typeof SwaggerModule.createDocument> | null =
+			null;
 
 		app.getHttpAdapter().get("/openapi", (_req: Request, res: Response) => {
-			res.json(document);
+			enrichedDocument ??= enrichOpenApiDocumentWithResponses(baseDocument);
+			res.json(enrichedDocument);
 		});
 		app.use("/scalar", apiReference({ url: "/openapi" }));
 	}
