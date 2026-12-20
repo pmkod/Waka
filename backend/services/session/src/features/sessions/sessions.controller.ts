@@ -16,7 +16,7 @@ import { SessionsRoutesTag } from "./sessions.constants";
 import {
 	type SessionIdParams,
 	SessionIdParamsSchema,
-} from "./sessions.schemas";
+} from "./sessions.validation-schemas";
 import { SessionsService } from "./sessions.service";
 
 @ApiTags(SessionsRoutesTag)

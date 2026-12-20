@@ -7,7 +7,7 @@ import {
 	CreateNotificationSchema,
 	type RemoveNotificationInput,
 	RemoveNotificationSchema,
-} from "./notifications.schemas";
+} from "./notifications.validation-schemas";
 import { NotificationsService } from "./notifications.service";
 
 @ApiTags(NotificationsRoutesTag)

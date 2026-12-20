@@ -40,7 +40,7 @@ import {
 	type UpdateDiscussionMemberInput,
 	UpdateDiscussionMemberSchema,
 	UpdateDiscussionSchema,
-} from "./discussions.schemas";
+} from "./discussions.validation-schemas";
 import { DiscussionsService } from "./discussions.service";
 
 @ApiTags(DiscussionsRoutesTag)

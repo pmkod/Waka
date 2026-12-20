@@ -10,7 +10,7 @@ import {
 } from "@/core/service-clients/notification-service.client";
 import { UserServiceClient } from "@/core/service-clients/user-service.client";
 import type { Prisma } from "@/generated/prisma/client";
-import type { CreateCommentInput, GetCommentsQuery } from "./comments.schemas";
+import type { CreateCommentInput, GetCommentsQuery } from "./comments.validation-schemas";
 
 const commentSelect = {
 	id: true,

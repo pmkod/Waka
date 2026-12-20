@@ -28,7 +28,7 @@ import {
 	GetCommentByIdParamsSchema,
 	type GetCommentsQuery,
 	GetCommentsQuerySchema,
-} from "./comments.schemas";
+} from "./comments.validation-schemas";
 import { CommentsService } from "./comments.service";
 
 @ApiTags(CommentsRoutesTag)

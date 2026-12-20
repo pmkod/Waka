@@ -7,7 +7,7 @@ import { NotificationsRoutesTag } from "./notifications.constants";
 import {
 	type GetNotificationsQuery,
 	GetNotificationsQuerySchema,
-} from "./notifications.schemas";
+} from "./notifications.validation-schemas";
 import { NotificationsService } from "./notifications.service";
 
 @ApiTags(NotificationsRoutesTag)

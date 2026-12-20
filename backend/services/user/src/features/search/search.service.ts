@@ -6,7 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type {
 	CreateSearchHistoryInput,
 	GetSearchHistoryQuery,
-} from "./search.schemas";
+} from "./search.validation-schemas";
 
 @Injectable()
 export class SearchService {

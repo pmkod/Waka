@@ -23,7 +23,7 @@ import {
 	type GetMessagesQuery,
 	type UpdateMessageInput,
 	UploadedMessageImagesSchema,
-} from "./messages.schemas";
+} from "./messages.validation-schemas";
 import { MessageImageCompressionService } from "./services/message-image-compression.service";
 import { MessageImageStorageService } from "./services/message-image-storage.service";
 

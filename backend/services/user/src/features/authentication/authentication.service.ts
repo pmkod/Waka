@@ -27,7 +27,7 @@ import type {
 	PasswordResetInput,
 	ResendUserVerificationCodeInput,
 	SignupInput,
-} from "./authentication.schemas";
+} from "./authentication.validation-schemas";
 import { UserVerificationService } from "./user-verification.service";
 
 type ClientMetadata = {

@@ -31,7 +31,7 @@ import {
 	ResendUserVerificationCodeSchema,
 	type SignupInput,
 	SignupSchema,
-} from "./authentication.schemas";
+} from "./authentication.validation-schemas";
 import { AuthenticationService } from "./authentication.service";
 
 @ApiTags(AuthenticationRoutesTag)

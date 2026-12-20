@@ -6,7 +6,7 @@ import {
 	CreateSessionSchema,
 	type VerifySessionBody,
 	VerifySessionSchema,
-} from "./sessions.schemas";
+} from "./sessions.validation-schemas";
 import { SessionsService } from "./sessions.service";
 
 const normalizeHeader = (value: string | undefined, maxLength: number) => {

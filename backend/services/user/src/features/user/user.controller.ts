@@ -42,7 +42,7 @@ import {
 	UserIdParamsSchema,
 	type UsernameParams,
 	UsernameParamsSchema,
-} from "./user.schemas";
+} from "./user.validation-schemas";
 import { UserService } from "./user.service";
 
 @ApiTags(UserRoutesTag)

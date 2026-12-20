@@ -33,7 +33,7 @@ import {
 	RemoveBookmarkQuerySchema,
 	type UpdateBookmarkCollectionInput,
 	UpdateBookmarkCollectionSchema,
-} from "./bookmarks.schemas";
+} from "./bookmarks.validation-schemas";
 import { BookmarksService } from "./bookmarks.service";
 
 @ApiTags(BookmarksRoutesTag)

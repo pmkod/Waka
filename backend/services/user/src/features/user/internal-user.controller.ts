@@ -21,7 +21,7 @@ import {
 	UpdateUnseenNotificationsCountSchema,
 	type UserIdParams,
 	UserIdParamsSchema,
-} from "./user.schemas";
+} from "./user.validation-schemas";
 import { UserService } from "./user.service";
 
 @ApiTags(UserRoutesTag)

@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/core/prisma/prisma.service";
-import type { CreateReportInput } from "./reports.schemas";
+import type { CreateReportInput } from "./reports.validation-schemas";
 
 @Injectable()
 export class ReportsService {

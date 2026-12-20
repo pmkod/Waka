@@ -38,7 +38,7 @@ import {
 	type UpdateProfileBody,
 	type UpdateUnseenNotificationsCountInput,
 	type UserConnectionsQuery,
-} from "./user.schemas";
+} from "./user.validation-schemas";
 
 const getFileExtension = (mimeType: string, originalname: string) => {
 	if (mimeType === "image/webp") return "webp";

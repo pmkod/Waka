@@ -18,17 +18,14 @@ import {
 	ApiTags,
 } from "@nestjs/swagger";
 import type { Request, Response } from "express";
-import { z } from "zod";
 import { AppException } from "@/core/exceptions/app.exception";
 import { StorageService } from "@/core/services/storage.service";
 import { MediaRoutesTag } from "./media.constants";
+import {
+	type FileNameParams,
+	FileNameParamsSchema,
+} from "./media.validation-schemas";
 import { parseVideoRange } from "./video-range";
-
-const FileNameParamsSchema = z.object({
-	fileName: z.string().min(1),
-});
-
-type FileNameParams = z.infer<typeof FileNameParamsSchema>;
 
 @ApiTags(MediaRoutesTag)
 @Controller("content")

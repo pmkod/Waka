@@ -5,7 +5,7 @@ import type {
 	CreateNotificationInput,
 	GetNotificationsQuery,
 	RemoveNotificationInput,
-} from "./notifications.schemas";
+} from "./notifications.validation-schemas";
 
 @Injectable()
 export class NotificationsService {

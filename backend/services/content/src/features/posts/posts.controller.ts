@@ -33,7 +33,7 @@ import {
 	SearchPostsQuerySchema,
 	type UserIdParams,
 	UserIdParamsSchema,
-} from "./posts.schemas";
+} from "./posts.validation-schemas";
 import { PostsService } from "./posts.service";
 
 @ApiTags(PostsRoutesTag)

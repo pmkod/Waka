@@ -22,7 +22,7 @@ import type { AuthenticatedUser } from "@/core/auth/authenticated-user.type";
 import {
 	type DiscussionIdParams,
 	DiscussionIdParamsSchema,
-} from "@/features/discussions/discussions.schemas";
+} from "@/features/discussions/discussions.validation-schemas";
 import { MessageImageLimits, MessagesRoutesTag } from "./messages.constants";
 import {
 	type CreateMessageBody,
@@ -35,7 +35,7 @@ import {
 	MessageIdParamsSchema,
 	type UpdateMessageInput,
 	UpdateMessageSchema,
-} from "./messages.schemas";
+} from "./messages.validation-schemas";
 import { MessagesService } from "./messages.service";
 
 @ApiTags(MessagesRoutesTag)

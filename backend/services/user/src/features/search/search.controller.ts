@@ -24,7 +24,7 @@ import {
 	GetSearchSuggestionsQuerySchema,
 	type HistoryIdParams,
 	HistoryIdParamsSchema,
-} from "./search.schemas";
+} from "./search.validation-schemas";
 import { SearchService } from "./search.service";
 
 @ApiTags(SearchRoutesTag)

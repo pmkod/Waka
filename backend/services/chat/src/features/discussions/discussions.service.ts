@@ -21,7 +21,7 @@ import type {
 	MarkDiscussionReadInput,
 	UpdateDiscussionInput,
 	UpdateDiscussionMemberInput,
-} from "./discussions.schemas";
+} from "./discussions.validation-schemas";
 
 export const discussionDetailsInclude = {
 	members: {

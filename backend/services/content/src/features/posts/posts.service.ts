@@ -17,7 +17,7 @@ import {
 	type GetFeedFollowingQuery,
 	type SearchPostsQuery,
 	UploadedPostMediasSchema,
-} from "./posts.schemas";
+} from "./posts.validation-schemas";
 import { PostMediaCompressionService } from "./services/post-media-compression.service";
 import {
 	PostMediaFilesService,

@@ -14,7 +14,7 @@ import type {
 	GetBookmarksQuery,
 	GetMyCollectionsQuery,
 	UpdateBookmarkCollectionInput,
-} from "./bookmarks.schemas";
+} from "./bookmarks.validation-schemas";
 
 const bookmarkedPostSelect = {
 	id: true,
