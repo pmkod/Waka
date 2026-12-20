@@ -42,6 +42,7 @@ export const GetMessageImageParamsSchema = z.object({
 
 export type CreateMessageBody = z.infer<typeof CreateMessageBodySchema>;
 export type UploadedMessageImage = z.infer<typeof UploadedMessageImageSchema>;
+export type UploadedMessageImages = z.infer<typeof UploadedMessageImagesSchema>;
 export type UpdateMessageInput = z.infer<typeof UpdateMessageSchema>;
 export type MessageIdParams = z.infer<typeof MessageIdParamsSchema>;
 export type GetMessagesQuery = z.infer<typeof GetMessagesQuerySchema>;

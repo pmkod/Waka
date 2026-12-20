@@ -64,6 +64,8 @@ export const CursorPaginationQuerySchema = z
 	);
 
 export type CreatePostBody = z.infer<typeof CreatePostBodySchema>;
+export type UploadedPostMedia = z.infer<typeof UploadedPostMediaSchema>;
+export type UploadedPostMedias = z.infer<typeof UploadedPostMediasSchema>;
 export type PostIdParams = z.infer<typeof PostIdParamsSchema>;
 export type IdParams = z.infer<typeof IdParamsSchema>;
 export type UserIdParams = z.infer<typeof UserIdParamsSchema>;

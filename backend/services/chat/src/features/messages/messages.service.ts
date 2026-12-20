@@ -22,6 +22,7 @@ import {
 	type GetMessageImageParams,
 	type GetMessagesQuery,
 	type UpdateMessageInput,
+	type UploadedMessageImages,
 	UploadedMessageImagesSchema,
 } from "./messages.validation-schemas";
 import { MessageImageCompressionService } from "./services/message-image-compression.service";
@@ -217,7 +218,7 @@ export class MessagesService {
 				status: HttpStatus.BAD_REQUEST,
 			});
 		}
-		const images = parsedImages.data;
+		const images: UploadedMessageImages = parsedImages.data;
 		const { content, parentMessageId } = body;
 
 		if (!content && images.length === 0) {

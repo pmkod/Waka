@@ -27,10 +27,12 @@ import {
 	type ChangePasswordInput,
 	type CheckBlockRelationshipsInput,
 	type CompleteEmailChangeInput,
+	type CoverPictureFile,
 	CoverPictureFileSchema,
 	type CursorPaginationStringLimitQuery,
 	type FollowSuggestionsQuery,
 	type GetActiveUsersBatchInput,
+	type ProfilePictureFile,
 	ProfilePictureFileSchema,
 	type RequestEmailChangeInput,
 	type SearchUsersQuery,
@@ -754,14 +756,7 @@ export class UserService {
 		const rawProfilePicture = files?.profilePicture?.[0];
 		const rawCoverPicture = files?.coverPicture?.[0];
 
-		let profilePicture:
-			| {
-					originalname: string;
-					mimetype: string;
-					size: number;
-					buffer: Buffer;
-			  }
-			| undefined;
+		let profilePicture: ProfilePictureFile | undefined;
 		if (rawProfilePicture) {
 			const parsed = ProfilePictureFileSchema.safeParse(rawProfilePicture);
 			if (!parsed.success) {
@@ -774,14 +769,7 @@ export class UserService {
 			profilePicture = parsed.data;
 		}
 
-		let coverPicture:
-			| {
-					originalname: string;
-					mimetype: string;
-					size: number;
-					buffer: Buffer;
-			  }
-			| undefined;
+		let coverPicture: CoverPictureFile | undefined;
 		if (rawCoverPicture) {
 			const parsed = CoverPictureFileSchema.safeParse(rawCoverPicture);
 			if (!parsed.success) {

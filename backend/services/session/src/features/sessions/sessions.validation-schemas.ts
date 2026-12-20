@@ -18,6 +18,7 @@ export const VerifySessionSchema = z.object({
 	token: z.string().min(1).max(512),
 });
 
+export type SessionId = z.infer<typeof SessionIdSchema>;
 export type CreateSessionBody = z.infer<typeof CreateSessionSchema>;
 export type SessionIdParams = z.infer<typeof SessionIdParamsSchema>;
 export type VerifySessionBody = z.infer<typeof VerifySessionSchema>;

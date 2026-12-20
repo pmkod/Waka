@@ -30,6 +30,9 @@ export const GetNotificationsQuerySchema = z
 		{ message: "cursorCreatedAt and cursorId must be provided together" },
 	);
 
+export type NotificationEventTypeInput = z.infer<
+	typeof NotificationEventTypeSchema
+>;
 export type CreateNotificationInput = z.infer<typeof CreateNotificationSchema>;
 export type RemoveNotificationInput = z.infer<typeof RemoveNotificationSchema>;
 export type GetNotificationsQuery = z.infer<typeof GetNotificationsQuerySchema>;

@@ -10,6 +10,7 @@ import {
 	sessionTokenMatchesHash,
 } from "./sessions.functions";
 import type { Session } from "./sessions.types";
+import type { VerifySessionBody } from "./sessions.validation-schemas";
 
 type StoredSession = Session & {
 	tokenHash: string;
@@ -19,7 +20,6 @@ export type CreateSessionInput = Pick<
 	Session,
 	"userId" | "ipAddress" | "userAgent"
 >;
-export type VerifySessionInput = Pick<Session, "id"> & { token: string };
 
 const toStoredSession = (
 	values: Record<string, string>,
@@ -225,7 +225,7 @@ export class SessionsService {
 		return otherSessions.length;
 	}
 
-	async verifySession({ id, token }: VerifySessionInput): Promise<Session> {
+	async verifySession({ id, token }: VerifySessionBody): Promise<Session> {
 		const storedSession = await this.getStoredSession(id);
 		if (
 			!storedSession ||

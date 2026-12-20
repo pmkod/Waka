@@ -16,6 +16,7 @@ import {
 	type CursorPaginationQuery,
 	type GetFeedFollowingQuery,
 	type SearchPostsQuery,
+	type UploadedPostMedias,
 	UploadedPostMediasSchema,
 } from "./posts.validation-schemas";
 import { PostMediaCompressionService } from "./services/post-media-compression.service";
@@ -67,7 +68,7 @@ export class PostsService {
 				status: HttpStatus.BAD_REQUEST,
 			});
 		}
-		const medias = parsedMedias.data;
+		const medias: UploadedPostMedias = parsedMedias.data;
 		const { text } = body;
 
 		if (!text && medias.length === 0) {

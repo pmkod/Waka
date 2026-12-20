@@ -116,6 +116,8 @@ export const UpdateUnseenNotificationsCountSchema = z.object({
 });
 
 export type UpdateProfileBody = z.infer<typeof UpdateProfileBodySchema>;
+export type ProfilePictureFile = z.infer<typeof ProfilePictureFileSchema>;
+export type CoverPictureFile = z.infer<typeof CoverPictureFileSchema>;
 export type ChangePasswordInput = z.infer<typeof ChangePasswordSchema>;
 export type RequestEmailChangeInput = z.infer<typeof RequestEmailChangeSchema>;
 export type CompleteEmailChangeInput = z.infer<
