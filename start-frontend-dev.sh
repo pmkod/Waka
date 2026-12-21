@@ -54,7 +54,7 @@ run_app() {
 }
 
 # Lancement des applications frontend depuis la racine du projet
-run_app "WEB-APP   " "clients/apps/web" "$CYAN" 3000
+run_app "WEB-APP   " "frontends/apps/web" "$CYAN" 3000
 
 echo -e "\n${GREEN}✔ L'application frontend a été démarrée !${RESET}"
 echo -e "${GRAY}Appuyez sur Ctrl+C pour tout arrêter.${RESET}\n"
