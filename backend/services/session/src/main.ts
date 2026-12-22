@@ -1,16 +1,24 @@
 import "reflect-metadata";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
+import {
+	NodeAdapter,
+	type NestNodeApplication,
+	type NodeRequest,
+	type NodeResponse,
+} from "@nestjs/platform-node";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { apiReference } from "@scalar/nestjs-api-reference";
-import type { Request, Response } from "express";
 import { AppModule } from "./app.module";
 import type { EnvConfig } from "./core/config/env.schema";
 import { Environments } from "./core/constants/environment.constants";
 import { enrichOpenApiDocumentWithResponses } from "./core/openapi/enrich-openapi-responses";
 
 async function bootstrap() {
-	const app = await NestFactory.create(AppModule);
+	const app = await NestFactory.create<NestNodeApplication>(
+		AppModule,
+		new NodeAdapter(),
+	);
 	app.enableShutdownHooks();
 
 	const configService = app.get(ConfigService<EnvConfig, true>);
@@ -26,7 +34,7 @@ async function bootstrap() {
 		let enrichedDocument: ReturnType<typeof SwaggerModule.createDocument> | null =
 			null;
 
-		app.getHttpAdapter().get("/openapi", (_req: Request, res: Response) => {
+		app.getHttpAdapter().get("/openapi", (_req: NodeRequest, res: NodeResponse) => {
 			enrichedDocument ??= enrichOpenApiDocumentWithResponses(baseDocument);
 			res.json(enrichedDocument);
 		});

@@ -1,4 +1,5 @@
 const ApiConfig = {
-	baseUrl: "http://localhost:8000",
+	baseUrl: import.meta.env.BASE_API_URL,
 };
+
 export { ApiConfig };

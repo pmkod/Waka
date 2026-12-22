@@ -8,6 +8,8 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
 const config = defineConfig({
+	// Only variables matching these prefixes are exposed to client code.
+	envPrefix: ["VITE_", "BASE_API_URL"],
 	resolve: { tsconfigPaths: true },
 	plugins: [
 		paraglideVitePlugin({

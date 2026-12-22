@@ -17,7 +17,7 @@ import {
 	ApiProduces,
 	ApiTags,
 } from "@nestjs/swagger";
-import type { Request, Response } from "express";
+import type { NodeRequest, NodeResponse } from "@nestjs/platform-node";
 import { AppException } from "@/core/exceptions/app.exception";
 import { StorageService } from "@/core/services/storage.service";
 import { MediaRoutesTag } from "./media.constants";
@@ -74,8 +74,8 @@ export class MediaController {
 	async getVideo(
 		@Param({ schema: FileNameParamsSchema }) params: FileNameParams,
 		@Headers("range") rangeHeader: string | undefined,
-		@Req() req: Request,
-		@Res() res: Response,
+		@Req() req: NodeRequest,
+		@Res() res: NodeResponse,
 	) {
 		const { fileName } = params;
 		const s3File = this.storageService.getS3File({ fileName });

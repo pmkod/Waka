@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Res } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import type { Response } from "express";
+import type { NodeResponse } from "@nestjs/platform-node";
 import { NotificationsRoutesTag } from "./notifications.constants";
 import {
 	type CreateNotificationInput,
@@ -19,7 +19,7 @@ export class InternalNotificationsController {
 	@ApiOperation({ summary: "Create a notification from another service" })
 	async createNotification(
 		@Body({ schema: CreateNotificationSchema }) body: CreateNotificationInput,
-		@Res({ passthrough: true }) res: Response,
+		@Res({ passthrough: true }) res: NodeResponse,
 	) {
 		const result = await this.notificationsService.createNotification(body);
 		res.status(result.created ? HttpStatus.CREATED : HttpStatus.OK);

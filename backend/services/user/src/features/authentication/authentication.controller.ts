@@ -8,7 +8,7 @@ import {
 	UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import type { Request } from "express";
+import type { NodeRequest } from "@nestjs/platform-node";
 import { AuthGuard } from "@/core/auth/auth.guard";
 import { CurrentUser } from "@/core/auth/authenticated-user.decorator";
 import type { AuthenticatedUser } from "@/core/auth/authenticated-user.type";
@@ -51,7 +51,7 @@ export class AuthenticationController {
 	@ApiOperation({ summary: "Complete signup" })
 	completeSignup(
 		@Body({ schema: CompleteSignupSchema }) body: CompleteSignupInput,
-		@Req() req: Request,
+		@Req() req: NodeRequest,
 	) {
 		return this.authenticationService.completeSignup(
 			body,
@@ -71,7 +71,7 @@ export class AuthenticationController {
 	@ApiOperation({ summary: "Complete login" })
 	completeLogin(
 		@Body({ schema: CompleteLoginSchema }) body: CompleteLoginInput,
-		@Req() req: Request,
+		@Req() req: NodeRequest,
 	) {
 		return this.authenticationService.completeLogin(
 			body,
@@ -112,7 +112,7 @@ export class AuthenticationController {
 	@ApiOperation({ summary: "Set new password after verification" })
 	newPassword(
 		@Body({ schema: NewPasswordSchema }) body: NewPasswordInput,
-		@Req() req: Request,
+		@Req() req: NodeRequest,
 	) {
 		return this.authenticationService.newPassword(
 			body,

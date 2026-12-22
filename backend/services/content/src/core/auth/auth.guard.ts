@@ -4,19 +4,19 @@ import {
 	HttpStatus,
 	Injectable,
 } from "@nestjs/common";
-import type { Request } from "express";
+import type { NodeRequest } from "@nestjs/platform-node";
 import { AppException } from "../exceptions/app.exception";
 import { ExceptionCodes } from "../exceptions/exception.codes";
 import type { AuthenticatedUser } from "./authenticated-user.type";
 
 export const AUTHENTICATED_USER_ID_HEADER = "x-authenticated-user-id";
 
-export type AuthenticatedRequest = Request & {
+export type AuthenticatedRequest = NodeRequest & {
 	authenticatedUser?: AuthenticatedUser;
 };
 
 export function extractAuthenticatedUser(
-	request: Request,
+	request: NodeRequest,
 ): AuthenticatedUser | undefined {
 	const headerValue = request.headers[AUTHENTICATED_USER_ID_HEADER];
 	const userId = Array.isArray(headerValue) ? headerValue[0] : headerValue;

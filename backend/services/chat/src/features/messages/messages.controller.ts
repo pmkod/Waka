@@ -14,7 +14,7 @@ import {
 	UseGuards,
 	UseInterceptors,
 } from "@nestjs/common";
-import { FilesInterceptor } from "@nestjs/platform-express";
+import { FilesInterceptor } from "@nestjs/platform-node";
 import { ApiConsumes, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AuthGuard } from "@/core/auth/auth.guard";
 import { CurrentUser } from "@/core/auth/authenticated-user.decorator";

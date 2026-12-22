@@ -13,7 +13,7 @@ import {
 	UseGuards,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import type { Response } from "express";
+import type { NodeResponse } from "@nestjs/platform-node";
 import { AuthGuard } from "@/core/auth/auth.guard";
 import { CurrentUser } from "@/core/auth/authenticated-user.decorator";
 import type { AuthenticatedUser } from "@/core/auth/authenticated-user.type";
@@ -63,7 +63,7 @@ export class DiscussionsController {
 	async createDiscussion(
 		@CurrentUser() authenticatedUser: AuthenticatedUser,
 		@Body({ schema: CreateDiscussionSchema }) body: CreateDiscussionInput,
-		@Res({ passthrough: true }) res: Response,
+		@Res({ passthrough: true }) res: NodeResponse,
 	) {
 		const result = await this.discussionsService.createDiscussion(
 			authenticatedUser.id,

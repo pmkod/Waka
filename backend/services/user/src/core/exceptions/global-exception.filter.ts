@@ -6,7 +6,7 @@ import {
 	HttpStatus,
 	Logger,
 } from "@nestjs/common";
-import type { Response } from "express";
+import type { NodeResponse } from "@nestjs/platform-node";
 import { AppException } from "./app.exception";
 import { ExceptionCodes } from "./exception.codes";
 
@@ -16,7 +16,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
 	catch(exception: unknown, host: ArgumentsHost) {
 		const ctx = host.switchToHttp();
-		const response = ctx.getResponse<Response>();
+		const response = ctx.getResponse<NodeResponse>();
 
 		if (exception instanceof AppException) {
 			return response
