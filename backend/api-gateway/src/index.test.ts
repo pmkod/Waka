@@ -8,7 +8,9 @@ describe("internal routes", () => {
 		["POST", "/internal/session/create-session"],
 		["OPTIONS", "/internal/user/get-active-users-batch"],
 	])("returns 404 for %s %s", async (method, pathname) => {
-		const response = await app.request(pathname, { method });
+		const response = await app.handle(
+			new Request(`http://localhost${pathname}`, { method }),
+		);
 
 		expect(response.status).toBe(404);
 		expect(await response.json()).toEqual({

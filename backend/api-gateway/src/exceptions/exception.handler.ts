@@ -1,43 +1,38 @@
-import type { ErrorHandler } from "hono";
-import { HTTPException } from "hono/http-exception";
+import type { ErrorHandler } from "elysia";
 import { HttpStatus } from "../constants/http-status";
-import { ExceptionCodes } from "./exception.codes";
 import { Exception } from "./exception";
+import { ExceptionCodes } from "./exception.codes";
 
-const exceptionHandler: ErrorHandler = (err, c) => {
-	if (err instanceof Exception) {
-		return c.json(
-			{
-				error: {
-					message: err.message || "Something went wrong",
-					code: err.code || ExceptionCodes.something_went_wrong,
-				},
-			},
-			err.status ?? HttpStatus.INTERNAL_SERVER_ERROR.code,
-		);
-	}
-	if (err instanceof HTTPException) {
-		return c.json(
-			{
-				error: {
-					message: err.message || "Something went wrong",
-					code: ExceptionCodes.something_went_wrong,
-				},
-			},
-			err.status,
-		);
-	}
-
-	console.error("[GATEWAY ERROR]", err);
-	return c.json(
-		{
+const exceptionHandler: ErrorHandler = ({ error, set, code }) => {
+	if (error instanceof Exception) {
+		set.status = error.status ?? HttpStatus.INTERNAL_SERVER_ERROR.code;
+		return {
 			error: {
-				message: "Something went wrong",
+				message: error.message || "Something went wrong",
+				code: error.code || ExceptionCodes.something_went_wrong,
+			},
+		};
+	}
+
+	if (code === "NOT_FOUND") {
+		set.status = HttpStatus.NOT_FOUND.code;
+		return {
+			error: {
+				message: "Route not found in API Gateway",
 				code: ExceptionCodes.something_went_wrong,
 			},
+		};
+	}
+
+	console.error("[GATEWAY ERROR]", error);
+
+	set.status = HttpStatus.INTERNAL_SERVER_ERROR.code;
+	return {
+		error: {
+			message: "Something went wrong",
+			code: ExceptionCodes.something_went_wrong,
 		},
-		HttpStatus.INTERNAL_SERVER_ERROR.code,
-	);
+	};
 };
 
 export { exceptionHandler };

@@ -1,7 +1,6 @@
+import { Elysia } from "elysia";
 import { getReportReasonsRoute } from "./get-report-reasons.route";
 
-const reportReasonsRoutes = [
-	getReportReasonsRoute,
-];
+const reportReasonsRoutes = new Elysia().use(getReportReasonsRoute);
 
 export { reportReasonsRoutes };

@@ -1,8 +1,8 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
+import { Elysia } from "elysia";
 import { prisma } from "@/core/databases";
-import type { HonoAuthenticatedEnv } from "@/core/types/hono-authenticated-env";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { requireUserAuthentication } from "@/features/authentication/middlewares/require-user-authentication.middleware";
+import type { Prisma } from "@/generated/prisma/client";
 import { DiscussionsRoutesTag } from "../discussions.constants";
 import {
 	buildDiscussionResponses,
@@ -14,53 +14,46 @@ import {
 	UpdateDiscussionRequestBody,
 } from "../discussions.validation-schemas";
 
-const routeDef = createRoute({
-	method: "patch",
-	path: "/chat/update-discussion/{discussionId}",
-	summary: "Update a group discussion",
-	tags: [DiscussionsRoutesTag],
-	middleware: [requireUserAuthentication],
-	request: {
-		params: DiscussionIdParams,
-		body: {
-			content: {
-				"application/json": { schema: UpdateDiscussionRequestBody },
-			},
+const updateDiscussionRouteSpecs = {
+	detail: {
+		summary: "Update a group discussion",
+		tags: [DiscussionsRoutesTag],
+	},
+	params: DiscussionIdParams,
+	body: UpdateDiscussionRequestBody,
+} satisfies RouteSpecs;
+
+const updateDiscussionRoute = new Elysia()
+	.use(requireUserAuthentication)
+	.patch(
+		"/chat/update-discussion/:discussionId",
+		async ({ authenticatedUser, params, body }) => {
+			const authenticatedUserId = authenticatedUser.id;
+			const { discussionId } = params;
+			await requireGroupManager(discussionId, authenticatedUserId);
+
+			const data: Prisma.DiscussionUpdateInput = {};
+
+			if (body.name !== undefined) {
+				data.name = body.name;
+			}
+
+			if (body.description !== undefined) {
+				data.description = body.description || null;
+			}
+
+			const discussion = await prisma.discussion.update({
+				where: { id: discussionId },
+				data,
+				include: discussionDetailsInclude,
+			});
+			const [presentedDiscussion] = await buildDiscussionResponses(
+				[discussion],
+				authenticatedUserId,
+			);
+			return { discussion: presentedDiscussion };
 		},
-	},
-	responses: {
-		[HttpStatus.OK.code]: { description: "Group updated" },
-		[HttpStatus.FORBIDDEN.code]: { description: "Manager role required" },
-	},
-});
-
-const updateDiscussionRoute = defineOpenAPIRoute<
-	typeof routeDef,
-	HonoAuthenticatedEnv
->({
-	route: routeDef,
-	handler: async (c) => {
-		const authenticatedUserId = c.get("authenticatedUser").id;
-		const { discussionId } = c.req.valid("param");
-		const data = c.req.valid("json");
-		await requireGroupManager(discussionId, authenticatedUserId);
-
-		const discussion = await prisma.discussion.update({
-			where: { id: discussionId },
-			data: {
-				...(data.name !== undefined ? { name: data.name } : {}),
-				...(data.description !== undefined
-					? { description: data.description || null }
-					: {}),
-			},
-			include: discussionDetailsInclude,
-		});
-		const [presentedDiscussion] = await buildDiscussionResponses(
-			[discussion],
-			authenticatedUserId,
-		);
-		return c.json({ discussion: presentedDiscussion });
-	},
-});
+		updateDiscussionRouteSpecs,
+	);
 
 export { updateDiscussionRoute };

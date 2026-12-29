@@ -1,46 +1,25 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { prisma } from "@/core/databases";
-import type { HonoEnv } from "@/core/types/hono-env";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { removeDuplicateStrings } from "@/core/utils/array.utils";
-import { UserRoutesTag } from "../user.constants";
 
 const GetActiveUsersBatchRequestBody = z.object({
-	userIds: z.array(z.string().nonempty()).openapi({
-		example: ["user-123", "user-456"],
-		description: "List of active user IDs to retrieve",
-	}),
+	userIds: z.array(z.string().nonempty()),
 });
 
-const routeDef = createRoute({
-	method: "post",
-	path: "/internal/user/get-active-users-batch",
-	summary: "Get multiple active users by their IDs in batch",
-	tags: [UserRoutesTag],
-	request: {
-		body: {
-			content: {
-				"application/json": {
-					schema: GetActiveUsersBatchRequestBody,
-				},
-			},
-		},
-	},
-	responses: {
-		[HttpStatus.OK.code]: {
-			description: "List of matched active users",
-		},
-	},
-});
+const getActiveUsersBatchRouteSpecs = {
+	detail: { hide: true },
+	body: GetActiveUsersBatchRequestBody,
+} satisfies RouteSpecs;
 
-const getActiveUsersBatchRoute = defineOpenAPIRoute<typeof routeDef, HonoEnv>({
-	route: routeDef,
-	handler: async (c) => {
-		let { userIds } = c.req.valid("json");
-		userIds = removeDuplicateStrings(userIds);
+const getActiveUsersBatchRoute = new Elysia().post(
+	"/internal/user/get-active-users-batch",
+	async ({ body }) => {
+		const userIds = removeDuplicateStrings(body.userIds);
 
 		if (userIds.length === 0) {
-			return c.json({ users: [] });
+			return { users: [] };
 		}
 
 		const users = await prisma.user.findMany({
@@ -61,8 +40,9 @@ const getActiveUsersBatchRoute = defineOpenAPIRoute<typeof routeDef, HonoEnv>({
 			},
 		});
 
-		return c.json({ users });
+		return { users };
 	},
-});
+	getActiveUsersBatchRouteSpecs,
+);
 
 export { getActiveUsersBatchRoute };

@@ -1,34 +1,32 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { prisma } from "@/core/databases";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { CommentsRoutesTag } from "../comments.constants";
 
-const routeDef = createRoute({
-	method: "get",
-	path: "/content/get-comment-likes/{commentId}",
-	summary: "Get likes for a comment",
-	tags: [CommentsRoutesTag],
-	request: {
-		params: z.object({
-			commentId: z.string(),
-		}),
-	},
-	responses: {
-		[HttpStatus.OK.code]: {
-			description: "Likes count and authors",
-		},
-	},
+const GetCommentLikesRequestParams = z.object({
+	commentId: z.string(),
 });
 
-const getCommentLikesRoute = defineOpenAPIRoute({
-	route: routeDef,
-	handler: async (c) => {
-		const { commentId } = c.req.valid("param");
+const getCommentLikesRouteSpecs = {
+	detail: {
+		summary: "Get likes for a comment",
+		tags: [CommentsRoutesTag],
+	},
+	params: GetCommentLikesRequestParams,
+} satisfies RouteSpecs;
+
+const getCommentLikesRoute = new Elysia().get(
+	"/content/get-comment-likes/:commentId",
+	async ({ params }) => {
+		const { commentId } = params;
 		const comment = await prisma.comment.findFirst({
 			where: { id: commentId, exists: true, post: { exists: true } },
 			select: { id: true },
 		});
-		if (!comment) return c.json({ count: 0, likes: [] });
+		if (!comment) {
+			return { count: 0, likes: [] };
+		}
 
 		const likes = await prisma.commentLike.findMany({
 			where: { commentId },
@@ -40,11 +38,12 @@ const getCommentLikesRoute = defineOpenAPIRoute({
 		});
 		const count = await prisma.commentLike.count({ where: { commentId } });
 
-		return c.json({
+		return {
 			count,
 			likes: likes.map((like) => ({ id: like.authorId, ...like })),
-		});
+		};
 	},
-});
+	getCommentLikesRouteSpecs,
+);
 
 export { getCommentLikesRoute };

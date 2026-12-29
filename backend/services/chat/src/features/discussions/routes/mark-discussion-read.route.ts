@@ -1,8 +1,8 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
 import { Exception } from "@/core/exceptions/exception";
-import type { HonoAuthenticatedEnv } from "@/core/types/hono-authenticated-env";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { requireUserAuthentication } from "@/features/authentication/middlewares/require-user-authentication.middleware";
 import { DiscussionsRoutesTag } from "../discussions.constants";
 import {
@@ -14,76 +14,65 @@ import {
 	MarkDiscussionReadRequestBody,
 } from "../discussions.validation-schemas";
 
-const routeDef = createRoute({
-	method: "patch",
-	path: "/chat/mark-discussion-read/{discussionId}",
-	summary: "Mark a discussion as read",
-	tags: [DiscussionsRoutesTag],
-	middleware: [requireUserAuthentication],
-	request: {
-		params: DiscussionIdParams,
-		body: {
-			content: {
-				"application/json": { schema: MarkDiscussionReadRequestBody },
-			},
-		},
+const markDiscussionReadRouteSpecs = {
+	detail: {
+		summary: "Mark a discussion as read",
+		tags: [DiscussionsRoutesTag],
 	},
-	responses: {
-		[HttpStatus.OK.code]: { description: "Read marker updated" },
-		[HttpStatus.NOT_FOUND.code]: { description: "Message not found" },
-	},
-});
+	params: DiscussionIdParams,
+	body: MarkDiscussionReadRequestBody,
+} satisfies RouteSpecs;
 
-const markDiscussionReadRoute = defineOpenAPIRoute<
-	typeof routeDef,
-	HonoAuthenticatedEnv
->({
-	route: routeDef,
-	handler: async (c) => {
-		const authenticatedUserId = c.get("authenticatedUser").id;
-		const { discussionId } = c.req.valid("param");
-		const { messageId } = c.req.valid("json");
-		await getActiveMembership(discussionId, authenticatedUserId);
+const markDiscussionReadRoute = new Elysia()
+	.use(requireUserAuthentication)
+	.patch(
+		"/chat/mark-discussion-read/:discussionId",
+		async ({ authenticatedUser, params, body }) => {
+			const authenticatedUserId = authenticatedUser.id;
+			const { discussionId } = params;
+			const { messageId } = body;
+			await getActiveMembership(discussionId, authenticatedUserId);
 
-		let readAt = new Date();
-		if (messageId) {
-			const message = await prisma.message.findFirst({
-				where: { id: messageId, discussionId },
-				select: { createdAt: true },
-			});
-			if (!message) {
-				throw new Exception({
-					message: "Message not found in this discussion",
-					status: HttpStatus.NOT_FOUND.code,
+			let readAt = new Date();
+			if (messageId) {
+				const message = await prisma.message.findFirst({
+					where: { id: messageId, discussionId },
+					select: { createdAt: true },
 				});
+				if (!message) {
+					throw new Exception({
+						message: "Message not found in this discussion",
+						status: HttpStatus.NOT_FOUND.code,
+					});
+				}
+				readAt = message.createdAt;
 			}
-			readAt = message.createdAt;
-		}
 
-		await prisma.discussionMember.updateMany({
-			where: {
+			await prisma.discussionMember.updateMany({
+				where: {
+					discussionId,
+					userId: authenticatedUserId,
+					hasLeft: false,
+					isDeleted: false,
+					lastReadAt: { lt: readAt },
+				},
+				data: { lastReadAt: readAt },
+			});
+			const membership = await prisma.discussionMember.findUniqueOrThrow({
+				where: {
+					discussionId_userId: { discussionId, userId: authenticatedUserId },
+				},
+				select: { lastReadAt: true },
+			});
+			const unreadCount = await getUnreadMessageCount(
 				discussionId,
-				userId: authenticatedUserId,
-				hasLeft: false,
-				isDeleted: false,
-				lastReadAt: { lt: readAt },
-			},
-			data: { lastReadAt: readAt },
-		});
-		const membership = await prisma.discussionMember.findUniqueOrThrow({
-			where: {
-				discussionId_userId: { discussionId, userId: authenticatedUserId },
-			},
-			select: { lastReadAt: true },
-		});
-		const unreadCount = await getUnreadMessageCount(
-			discussionId,
-			authenticatedUserId,
-			membership.lastReadAt,
-		);
+				authenticatedUserId,
+				membership.lastReadAt,
+			);
 
-		return c.json({ readAt: membership.lastReadAt, unreadCount });
-	},
-});
+			return { readAt: membership.lastReadAt, unreadCount };
+		},
+		markDiscussionReadRouteSpecs,
+	);
 
 export { markDiscussionReadRoute };

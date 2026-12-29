@@ -1,6 +1,7 @@
+import { Elysia } from "elysia";
 import { getImageRoute } from "./get-image.route";
 import { getVideoRoute } from "./get-video.route";
 
-const mediaRoutes = [getImageRoute, getVideoRoute];
+const mediaRoutes = new Elysia().use(getImageRoute).use(getVideoRoute);
 
-export { mediaRoutes, getImageRoute, getVideoRoute };
+export { getImageRoute, getVideoRoute, mediaRoutes };

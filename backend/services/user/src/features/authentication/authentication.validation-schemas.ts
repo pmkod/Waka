@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "zod";
 
 const SignupValidationSchema = z.object({
 	email: z.string().email(),
@@ -9,13 +9,12 @@ const SignupValidationSchema = z.object({
 const LoginValidationSchema = z.object({
 	emailOrUsername: z.string().min(1),
 	password: z.string().min(1),
-
 });
 
 const UserVerificationSchema = z.object({
 	id: z.string(),
 	token: z.string(),
-	code: z.string().length(6)
+	code: z.string().length(6),
 });
 
 const CompleteSignupValidationSchema = z.object({
@@ -38,7 +37,6 @@ const DoUserVerificationValidationSchema = z.object({
 		id: UserVerificationSchema.shape.id,
 		token: UserVerificationSchema.shape.token,
 		code: UserVerificationSchema.shape.code,
-
 	}),
 });
 
@@ -61,21 +59,13 @@ const NewPasswordValidationSchema = z.object({
 	newPassword: z.string().min(8),
 });
 
-const AuthenticatedResponseSchema = z.object({
-	session: z.object({
-		id: z.string().uuid(),
-		token: z.string().min(1),
-	}),
-});
-
 export {
-	SignupValidationSchema,
-	LoginValidationSchema,
-	CompleteSignupValidationSchema,
 	CompleteLoginValidationSchema,
+	CompleteSignupValidationSchema,
 	DoUserVerificationValidationSchema,
-	ResendUserVerificationCodeValidationSchema,
-	PasswordResetValidationSchema,
+	LoginValidationSchema,
 	NewPasswordValidationSchema,
-	AuthenticatedResponseSchema,
+	PasswordResetValidationSchema,
+	ResendUserVerificationCodeValidationSchema,
+	SignupValidationSchema,
 };

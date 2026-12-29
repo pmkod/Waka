@@ -1,7 +1,7 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
+import { Elysia } from "elysia";
 import { prisma } from "@/core/databases";
 import { sendMail } from "@/core/services/mail.service";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import {
 	AuthenticationRoutesTag,
 	UserVerificationGoals,
@@ -13,41 +13,30 @@ import {
 } from "../authentication.functions";
 import { PasswordResetValidationSchema } from "../authentication.validation-schemas";
 
-const passwordResetRoute = defineOpenAPIRoute({
-	route: createRoute({
-		method: "post",
-		path: "/user/password-reset",
+const passwordResetRouteSpecs = {
+	detail: {
 		summary: "Request password reset",
 		tags: [AuthenticationRoutesTag],
-		request: {
-			body: {
-				content: {
-					"application/json": {
-						schema: PasswordResetValidationSchema,
-					},
-				},
-			},
-		},
-		responses: {
-			[HttpStatus.OK.code]: {
-				description: "Password reset code sent",
-			},
-		},
-	}),
-	handler: async (c) => {
-		const { email } = c.req.valid("json");
+	},
+	body: PasswordResetValidationSchema,
+} satisfies RouteSpecs;
+
+const passwordResetRoute = new Elysia().post(
+	"/user/password-reset",
+	async ({ body }) => {
+		const { email } = body;
 
 		const user = await prisma.user.findUnique({
 			where: { email, active: true },
 		});
 
 		if (!user) {
-			return c.json({
+			return {
 				userVerification: {
 					id: crypto.randomUUID(),
 					token: generateUserVerificationToken(),
 				},
-			});
+			};
 		}
 
 		const code = generateUserVerificationCode();
@@ -76,8 +65,9 @@ const passwordResetRoute = defineOpenAPIRoute({
 			content: `Your password reset code is ${code}`,
 		});
 
-		return c.json({ userVerification });
+		return { userVerification };
 	},
-});
+	passwordResetRouteSpecs,
+);
 
 export { passwordResetRoute };

@@ -1,24 +1,16 @@
-import type { Context, Next } from "hono";
-import type { HonoEnv } from "@/core/types/hono-env";
+import { Elysia } from "elysia";
+import type { AuthenticatedUser } from "@/core/types/context-variables";
 
-const AuthenticatedUserIdHeader = "X-Authenticated-User-Id";
-const AuthenticatedSessionIdHeader = "X-Authenticated-Session-Id";
+const setAuthenticatedUser = new Elysia({
+	name: "set-authenticated-user",
+}).resolve({ as: "scoped" }, ({ headers }) => {
+	const userId = headers["x-authenticated-user-id"];
+	const sessionId = headers["x-authenticated-session-id"];
 
-const setAuthenticatedUser = async (
-	c: Context<HonoEnv>,
-	next: Next,
-) => {
-	const authenticatedUserId = c.req.header(AuthenticatedUserIdHeader);
-	const authenticatedSessionId = c.req.header(AuthenticatedSessionIdHeader);
+	const authenticatedUser: AuthenticatedUser | undefined =
+		userId && sessionId ? { id: userId, sessionId } : undefined;
 
-	if (authenticatedUserId && authenticatedSessionId) {
-		c.set("authenticatedUser", {
-			id: authenticatedUserId,
-			sessionId: authenticatedSessionId,
-		});
-	}
-
-	return await next();
-};
+	return { authenticatedUser };
+});
 
 export { setAuthenticatedUser };

@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "zod";
 
 const CreateReportReasonSchema = z.object({
 	name: z.string().trim().min(1).max(100),

@@ -1,3 +1,4 @@
+import { Elysia } from "elysia";
 import { createPostRoute } from "./create-post.route";
 import { deletePostRoute } from "./delete-post.route";
 import { getFeedFollowingRoute } from "./get-feed-following.route";
@@ -9,17 +10,16 @@ import { likePostRoute } from "./like-post.route";
 import { searchPostsRoute } from "./search-posts.route";
 import { unlikePostRoute } from "./unlike-post.route";
 
-const postsRoutes = [
-	createPostRoute,
-	getFeedFollowingRoute,
-	searchPostsRoute,
-	getUserPostsRoute,
-	getUserLikedPostsRoute,
-	getPostByIdRoute,
-	deletePostRoute,
-	likePostRoute,
-	unlikePostRoute,
-	getPostLikesRoute,
-];
+const postsRoutes = new Elysia()
+	.use(createPostRoute)
+	.use(getFeedFollowingRoute)
+	.use(searchPostsRoute)
+	.use(getUserPostsRoute)
+	.use(getUserLikedPostsRoute)
+	.use(getPostByIdRoute)
+	.use(deletePostRoute)
+	.use(likePostRoute)
+	.use(unlikePostRoute)
+	.use(getPostLikesRoute);
 
 export { postsRoutes };

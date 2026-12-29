@@ -1,46 +1,21 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
-import { SessionsRoutesTag } from "../sessions.constants";
+import { Elysia } from "elysia";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { sessionService } from "../sessions.service";
-import {
-	SessionSchema,
-	VerifySessionRequestBody,
-} from "../sessions.validation-schemas";
+import { VerifySessionRequestBody } from "../sessions.validation-schemas";
 
-const routeDef = createRoute({
-	method: "post",
-	path: "/internal/session/verify-session",
-	summary: "Verify active session credentials",
-	tags: [SessionsRoutesTag],
-	request: {
-		body: {
-			content: {
-				"application/json": { schema: VerifySessionRequestBody },
-			},
-		},
-	},
-	responses: {
-		[HttpStatus.OK.code]: {
-			description: "Valid active session",
-			content: {
-				"application/json": {
-					schema: z.object({ session: SessionSchema }),
-				},
-			},
-		},
-		[HttpStatus.UNAUTHORIZED.code]: {
-			description: "Invalid or inactive session",
-		},
-	},
-});
+const verifySessionRouteSpecs = {
+	detail: { hide: true },
+	body: VerifySessionRequestBody,
+} satisfies RouteSpecs;
 
-const verifySessionRoute = defineOpenAPIRoute({
-	route: routeDef,
-	handler: async (c) => {
-		const session = await sessionService.verifySession(c.req.valid("json"));
+const verifySessionRoute = new Elysia().post(
+	"/internal/session/verify-session",
+	async ({ body }) => {
+		const session = await sessionService.verifySession(body);
 
-		return c.json({ session });
+		return { session };
 	},
-});
+	verifySessionRouteSpecs,
+);
 
 export { verifySessionRoute };

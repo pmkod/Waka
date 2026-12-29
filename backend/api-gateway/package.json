@@ -1,5 +1,5 @@
 {
-	"name": "gateway",
+	"name": "api-gateway",
 	"module": "src/index.ts",
 	"type": "module",
 	"private": true,
@@ -9,7 +9,8 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"hono": "^4.12.22",
+		"@elysiajs/cors": "^1.4.2",
+		"elysia": "^1.4.30",
 		"ky": "^2.1.0"
 	},
 	"devDependencies": {

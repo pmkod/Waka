@@ -1,43 +1,38 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import {
 	NotificationEventTypes,
 	NotificationGroupKeyBuilder,
 	notificationServiceClient,
 } from "@/core/service-clients/notification-service.client";
-import type { HonoAuthenticatedEnv } from "@/core/types/hono-authenticated-env";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { requireUserAuthentication } from "@/features/authentication/middlewares/require-user-authentication.middleware";
 import type { Post } from "@/generated/prisma/client";
 import { PostsRoutesTag } from "../posts.constants";
 
-const routeDef = createRoute({
-	method: "post",
-	path: "/content/like-post/{postId}",
-	summary: "Like a post",
-	tags: [PostsRoutesTag],
-	middleware: [requireUserAuthentication],
-	request: {
-		params: z.object({
-			postId: z.string(),
-		}),
-	},
-	responses: {
-		[HttpStatus.CREATED.code]: {
-			description: "Post liked successfully",
-		},
-	},
+const LikePostRequestParams = z.object({
+	postId: z.string(),
 });
 
-const likePostRoute = defineOpenAPIRoute<typeof routeDef, HonoAuthenticatedEnv>(
-	{
-		route: routeDef,
-		handler: async (c) => {
-			const authenticatedUserId = c.get("authenticatedUser").id;
+const likePostRouteSpecs = {
+	detail: {
+		summary: "Like a post",
+		tags: [PostsRoutesTag],
+	},
+	params: LikePostRequestParams,
+} satisfies RouteSpecs;
 
-			const { postId } = c.req.valid("param");
+const likePostRoute = new Elysia()
+	.use(requireUserAuthentication)
+	.post(
+		"/content/like-post/:postId",
+		async ({ authenticatedUser, params, set }) => {
+			const authenticatedUserId = authenticatedUser.id;
+			const { postId } = params;
 
 			const post = await prisma.post.findFirst({
 				where: { id: postId, exists: true },
@@ -96,12 +91,10 @@ const likePostRoute = defineOpenAPIRoute<typeof routeDef, HonoAuthenticatedEnv>(
 				});
 			}
 
-			return c.json(
-				{ message: "Post liked", post: postToSend },
-				HttpStatus.CREATED.code,
-			);
+			set.status = HttpStatus.CREATED.code;
+			return { message: "Post liked", post: postToSend };
 		},
-	},
-);
+		likePostRouteSpecs,
+	);
 
 export { likePostRoute };

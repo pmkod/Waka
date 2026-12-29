@@ -1,8 +1,9 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import {
 	AuthenticationRoutesTag,
 	MAXIMUM_NUMBER_OF_FAILED_ATTEMPTS,
@@ -13,29 +14,18 @@ import {
 } from "../authentication.functions";
 import { DoUserVerificationValidationSchema } from "../authentication.validation-schemas";
 
-const doUserVerificationRoute = defineOpenAPIRoute({
-	route: createRoute({
-		method: "post",
-		path: "/user/do-user-verification",
+const doUserVerificationRouteSpecs = {
+	detail: {
 		summary: "Validate 6-digit verification code",
 		tags: [AuthenticationRoutesTag],
-		request: {
-			body: {
-				content: {
-					"application/json": {
-						schema: DoUserVerificationValidationSchema,
-					},
-				},
-			},
-		},
-		responses: {
-			[HttpStatus.OK.code]: {
-				description: "Verification code validated successfully",
-			},
-		},
-	}),
-	handler: async (c) => {
-		const { userVerification } = c.req.valid("json");
+	},
+	body: DoUserVerificationValidationSchema,
+} satisfies RouteSpecs;
+
+const doUserVerificationRoute = new Elysia().post(
+	"/user/do-user-verification",
+	async ({ body }) => {
+		const { userVerification } = body;
 
 		const verificationInDb = await prisma.userVerification.findFirst({
 			where: {
@@ -98,8 +88,9 @@ const doUserVerificationRoute = defineOpenAPIRoute({
 			data: { verifiedAt: new Date() },
 		});
 
-		return c.json({ message: "User verified successfully" });
+		return { message: "User verified successfully" };
 	},
-});
+	doUserVerificationRouteSpecs,
+);
 
 export { doUserVerificationRoute };

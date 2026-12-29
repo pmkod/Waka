@@ -1,9 +1,10 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { sendMail } from "@/core/services/mail.service";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import {
 	AuthenticationRoutesTag,
 	MAXIMUM_NUMBER_OF_CODE_TRANSFERS_VIA_EMAIL,
@@ -15,29 +16,18 @@ import {
 } from "../authentication.functions";
 import { ResendUserVerificationCodeValidationSchema } from "../authentication.validation-schemas";
 
-const resendUserVerificationCodeRoute = defineOpenAPIRoute({
-	route: createRoute({
-		method: "post",
-		path: "/user/resend-user-verification-code",
+const resendUserVerificationCodeRouteSpecs = {
+	detail: {
 		summary: "Resend verification code",
 		tags: [AuthenticationRoutesTag],
-		request: {
-			body: {
-				content: {
-					"application/json": {
-						schema: ResendUserVerificationCodeValidationSchema,
-					},
-				},
-			},
-		},
-		responses: {
-			[HttpStatus.OK.code]: {
-				description: "Verification code resent",
-			},
-		},
-	}),
-	handler: async (c) => {
-		const { userVerification } = c.req.valid("json");
+	},
+	body: ResendUserVerificationCodeValidationSchema,
+} satisfies RouteSpecs;
+
+const resendUserVerificationCodeRoute = new Elysia().post(
+	"/user/resend-user-verification-code",
+	async ({ body }) => {
+		const { userVerification } = body;
 
 		const verificationInDb = await prisma.userVerification.findFirst({
 			where: {
@@ -91,8 +81,9 @@ const resendUserVerificationCodeRoute = defineOpenAPIRoute({
 			content: `Your new validation code is ${newCode}`,
 		});
 
-		return c.json({ message: "Verification code resent successfully" });
+		return { message: "Verification code resent successfully" };
 	},
-});
+	resendUserVerificationCodeRouteSpecs,
+);
 
 export { resendUserVerificationCodeRoute };

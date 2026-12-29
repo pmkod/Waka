@@ -1,68 +1,51 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
 import { userServiceClient } from "@/core/service-clients/user-service.client";
-import { NotificationsRoutesTag } from "../notifications.constants";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { CreateNotificationRequestBody } from "../notifications.validation-schemas";
 
-const routeDef = createRoute({
-	method: "post",
-	path: "/internal/notification/create-notification",
-	summary: "Create a notification from another service",
-	tags: [NotificationsRoutesTag],
-	request: {
-		body: {
-			content: {
-				"application/json": { schema: CreateNotificationRequestBody },
-			},
-		},
-	},
-	responses: {
-		[HttpStatus.CREATED.code]: { description: "Notification created" },
-		[HttpStatus.OK.code]: {
-			description: "Notification already existed or skipped",
-		},
-	},
-});
+const createNotificationRouteSpecs = {
+	detail: { hide: true },
+	body: CreateNotificationRequestBody,
+} satisfies RouteSpecs;
 
-const createNotificationRoute = defineOpenAPIRoute({
-	route: routeDef,
-	handler: async (c) => {
-		const data = c.req.valid("json");
-		if (data.recipientId === data.initiatorId) {
-			return c.json({ created: false, reason: "self-notification" });
+const createNotificationRoute = new Elysia().post(
+	"/internal/notification/create-notification",
+	async ({ body, set }) => {
+		if (body.recipientId === body.initiatorId) {
+			return { created: false, reason: "self-notification" };
 		}
 
 		const notificationIdentityWhere = {
-			recipientId: data.recipientId,
-			initiatorId: data.initiatorId,
-			eventType: data.eventType,
-			targetId: data.targetId ?? null,
-			groupKey: data.groupKey,
+			recipientId: body.recipientId,
+			initiatorId: body.initiatorId,
+			eventType: body.eventType,
+			targetId: body.targetId ?? null,
+			groupKey: body.groupKey,
 		};
 		const existingNotification = await prisma.notification.findFirst({
 			where: notificationIdentityWhere,
 			select: { id: true },
 		});
 		if (existingNotification) {
-			return c.json({ created: false, reason: "already-exists" });
+			return { created: false, reason: "already-exists" };
 		}
 
 		const notification = await prisma.notification.create({
-			data,
+			data: body,
 			select: { id: true },
 		});
 
 		await userServiceClient.updateUnseenNotificationsCount({
-			userId: data.recipientId,
+			userId: body.recipientId,
 			delta: 1,
 		});
 
-		return c.json(
-			{ created: true, notificationId: notification.id },
-			HttpStatus.CREATED.code,
-		);
+		set.status = HttpStatus.CREATED.code;
+		return { created: true, notificationId: notification.id };
 	},
-});
+	createNotificationRouteSpecs,
+);
 
 export { createNotificationRoute };

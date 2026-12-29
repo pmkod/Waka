@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "zod";
 
 const PostValidationSchema = z.object({
 	id: z.string(),
@@ -22,17 +22,15 @@ const PostValidationSchema = z.object({
 		.max(4),
 });
 
-export { PostValidationSchema };
-
 // Multipart forms contain a File for one upload and an array for several.
-export const CreatePostRequestBody = z
+const CreatePostRequestBody = z
 	.object({
 		text: PostValidationSchema.shape.text.default(""),
 		medias: z
-			.union([
-				PostValidationSchema.shape.medias.element.transform((file) => [file]),
+			.preprocess(
+				(value) => (value instanceof File ? [value] : value),
 				PostValidationSchema.shape.medias,
-			])
+			)
 			.default([]),
 	})
 	.superRefine((data, ctx) => {
@@ -44,3 +42,5 @@ export const CreatePostRequestBody = z
 			});
 		}
 	});
+
+export { CreatePostRequestBody, PostValidationSchema };

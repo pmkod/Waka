@@ -1,9 +1,8 @@
-import type { Context } from "hono";
 import type { AuthenticatedUser } from "./types/authenticated-user";
 
 type SendToParams = {
 	authenticatedUser?: AuthenticatedUser;
-	c: Context;
+	request: Request;
 	target: string;
 };
 
@@ -13,7 +12,8 @@ const createUpstreamHeaders = (
 ) => {
 	const headers = new Headers(incomingHeaders);
 	headers.delete("host");
-	headers.delete("Authorization");
+	headers.delete("authorization");
+
 	for (const headerName of Array.from(headers.keys())) {
 		if (headerName.toLowerCase().startsWith("x-authenticated-")) {
 			headers.delete(headerName);
@@ -28,24 +28,26 @@ const createUpstreamHeaders = (
 	return headers;
 };
 
-const sendTo = async (params: SendToParams) => {
-	const incomingUrl = new URL(params.c.req.url);
+const sendTo = async ({
+	request,
+	target,
+	authenticatedUser,
+}: SendToParams) => {
+	const incomingUrl = new URL(request.url);
 	const targetUrl = new URL(
-		incomingUrl.pathname + incomingUrl.search,
-		params.target,
+		`${incomingUrl.pathname}${incomingUrl.search}`,
+		target,
 	);
 
-	const headers = createUpstreamHeaders(
-		params.c.req.header(),
-		params.authenticatedUser,
-	);
+	const headers = createUpstreamHeaders(request.headers, authenticatedUser);
+	const methodHasBody = !["GET", "HEAD"].includes(request.method);
 
-	const response = await fetch(targetUrl.toString(), {
-		method: params.c.req.method,
+	const response = await fetch(targetUrl, {
+		method: request.method,
 		headers,
-		body: params.c.req.raw.body,
-		// @ts-ignore
-		duplex: "half",
+		body: methodHasBody ? request.body : undefined,
+		// @ts-expect-error Bun fetch supports duplex: "half" for streaming bodies
+		duplex: methodHasBody ? "half" : undefined,
 	});
 
 	return new Response(response.body, {

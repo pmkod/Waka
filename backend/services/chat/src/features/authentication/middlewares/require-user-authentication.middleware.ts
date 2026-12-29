@@ -1,16 +1,16 @@
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
-import type { HonoEnv } from "@/core/types/hono-env";
-import type { Context, Next } from "hono";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
+import type { AuthenticatedUser } from "@/core/types/context-variables";
 
-const requireUserAuthentication = async (
-	c: Context<HonoEnv>,
-	next: Next,
-) => {
-	const authenticatedUser = c.get("authenticatedUser");
+const requireUserAuthentication = new Elysia({
+	name: "require-user-authentication",
+}).resolve({ as: "scoped" }, ({ headers }) => {
+	const userId = headers["x-authenticated-user-id"];
+	const sessionId = headers["x-authenticated-session-id"];
 
-	if (!authenticatedUser) {
+	if (!userId || !sessionId) {
 		throw new Exception({
 			code: ExceptionCodes.unauthorized,
 			message: "Unauthorized",
@@ -18,7 +18,12 @@ const requireUserAuthentication = async (
 		});
 	}
 
-	return await next();
-};
+	const authenticatedUser: AuthenticatedUser = {
+		id: userId,
+		sessionId,
+	};
+
+	return { authenticatedUser };
+});
 
 export { requireUserAuthentication };

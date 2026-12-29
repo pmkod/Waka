@@ -1,47 +1,31 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { getRequestClientMetadata } from "@/core/functions/request.functions";
 import { sessionServiceClient } from "@/core/service-clients/session-service.client";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import {
 	AuthenticationRoutesTag,
 	UserVerificationGoals,
 } from "../authentication.constants";
 import { isUserVerificationExpired } from "../authentication.functions";
-import {
-	AuthenticatedResponseSchema,
-	CompleteSignupValidationSchema,
-} from "../authentication.validation-schemas";
+import { CompleteSignupValidationSchema } from "../authentication.validation-schemas";
 import { verifyIfUserVerificationCompleted } from "../user-verification.service";
 
-const completeSignupRoute = defineOpenAPIRoute({
-	route: createRoute({
-		method: "post",
-		path: "/user/complete-signup",
+const completeSignupRouteSpecs = {
+	detail: {
 		summary: "Complete signup",
 		tags: [AuthenticationRoutesTag],
-		request: {
-			body: {
-				content: {
-					"application/json": {
-						schema: CompleteSignupValidationSchema,
-					},
-				},
-			},
-		},
-		responses: {
-			[HttpStatus.OK.code]: {
-				description: "Success",
-				content: {
-					"application/json": { schema: AuthenticatedResponseSchema },
-				},
-			},
-		},
-	}),
-	handler: async (c) => {
-		const { userVerification, username } = c.req.valid("json");
+	},
+	body: CompleteSignupValidationSchema,
+} satisfies RouteSpecs;
+
+const completeSignupRoute = new Elysia().post(
+	"/user/complete-signup",
+	async ({ body, headers }) => {
+		const { userVerification, username } = body;
 
 		const verificationInDb = await verifyIfUserVerificationCompleted({
 			id: userVerification.id,
@@ -84,7 +68,7 @@ const completeSignupRoute = defineOpenAPIRoute({
 				password: verificationInDb.password,
 			},
 		});
-		const { ipAddress, userAgent } = getRequestClientMetadata(c);
+		const { ipAddress, userAgent } = getRequestClientMetadata(headers);
 
 		const { session } = await sessionServiceClient.createSession({
 			userId: user.id,
@@ -100,8 +84,9 @@ const completeSignupRoute = defineOpenAPIRoute({
 			},
 		});
 
-		return c.json({ session });
+		return { session };
 	},
-});
+	completeSignupRouteSpecs,
+);
 
 export { completeSignupRoute };

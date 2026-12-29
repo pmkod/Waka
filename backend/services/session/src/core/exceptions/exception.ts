@@ -1,14 +1,12 @@
-import type { ContentfulStatusCode } from "hono/utils/http-status";
-
 type ExceptionOptions = {
 	code?: string;
 	message?: string;
-	status?: ContentfulStatusCode;
+	status?: number;
 };
 
 class Exception extends Error {
 	readonly code?: string;
-	readonly status?: ContentfulStatusCode;
+	readonly status?: number;
 
 	constructor({ code, message, status }: ExceptionOptions = {}) {
 		super(message);

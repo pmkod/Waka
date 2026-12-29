@@ -1,9 +1,10 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { sendMail } from "@/core/services/mail.service";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import {
 	AuthenticationRoutesTag,
 	UserVerificationGoals,
@@ -16,30 +17,18 @@ import {
 } from "../authentication.functions";
 import { LoginValidationSchema } from "../authentication.validation-schemas";
 
-const loginRoute = defineOpenAPIRoute({
-	route: createRoute({
-		method: "post",
-		path: "/user/login",
+const loginRouteSpecs = {
+	detail: {
 		summary: "Login",
 		tags: [AuthenticationRoutesTag],
-		request: {
-			body: {
-				content: {
-					"application/json": {
-						schema: LoginValidationSchema,
-					},
-				},
-			},
-		},
-		responses: {
-			[HttpStatus.OK.code]: {
-				description: "Success",
-			},
-		},
-	}),
-	handler: async (c) => {
-		const reqBody = c.req.valid("json");
-		const { emailOrUsername, password } = reqBody;
+	},
+	body: LoginValidationSchema,
+} satisfies RouteSpecs;
+
+const loginRoute = new Elysia().post(
+	"/user/login",
+	async ({ body }) => {
+		const { emailOrUsername, password } = body;
 
 		const user = await prisma.user.findFirst({
 			where: {
@@ -95,8 +84,9 @@ const loginRoute = defineOpenAPIRoute({
 			content: `Your validation code is ${code}`,
 		});
 
-		return c.json({ userVerification });
+		return { userVerification };
 	},
-});
+	loginRouteSpecs,
+);
 
 export { loginRoute };

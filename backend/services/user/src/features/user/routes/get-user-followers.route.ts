@@ -1,153 +1,148 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
-import type { HonoEnv } from "@/core/types/hono-env";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
+import type { RouteSpecs } from "@/core/types/route-specs";
+import { setAuthenticatedUser } from "@/features/authentication/middlewares/set-authenticated-user.middleware";
 import type { Prisma } from "@/generated/prisma/client";
 import { UserRoutesTag } from "../user.constants";
 
-const routeDef = createRoute({
-	method: "get",
-	path: "/user/get-user-followers/{userId}",
-	summary: "Get a user's followers with cursor pagination",
-	tags: [UserRoutesTag],
-	request: {
-		params: z.object({ userId: z.string() }),
-		query: z
-			.object({
-				cursorId: z.string().min(1).optional(),
-				cursorCreatedAt: z.string().datetime().optional(),
-				limit: z.coerce.number().positive().optional().default(20),
-			})
-			.refine(
-				(query) => Boolean(query.cursorCreatedAt) === Boolean(query.cursorId),
-				{ message: "cursorCreatedAt and cursorId must be provided together" },
-			),
-	},
-	responses: {
-		[HttpStatus.OK.code]: { description: "User followers" },
-		[HttpStatus.NOT_FOUND.code]: { description: "User not found" },
-	},
+const GetUserFollowersRequestParams = z.object({
+	userId: z.string(),
 });
 
-const getUserFollowersRoute = defineOpenAPIRoute<
-	typeof routeDef,
-	HonoEnv
->({
-	route: routeDef,
-	handler: async (c) => {
-		const { userId } = c.req.valid("param");
-		const query = c.req.valid("query");
+const GetUserFollowersRequestQuery = z
+	.object({
+		cursorId: z.string().min(1).optional(),
+		cursorCreatedAt: z.string().datetime().optional(),
+		limit: z.coerce.number().positive().optional().default(20),
+	})
+	.refine(
+		(query) => Boolean(query.cursorCreatedAt) === Boolean(query.cursorId),
+		{ message: "cursorCreatedAt and cursorId must be provided together" },
+	);
 
-		const limit = query.limit;
+const getUserFollowersRouteSpecs = {
+	detail: {
+		summary: "Get a user's followers with cursor pagination",
+		tags: [UserRoutesTag],
+	},
+	params: GetUserFollowersRequestParams,
+	query: GetUserFollowersRequestQuery,
+} satisfies RouteSpecs;
 
-		const userExists = await prisma.user.findFirst({
-			where: { id: userId, active: true },
-			select: { id: true },
-		});
+const getUserFollowersRoute = new Elysia()
+	.use(setAuthenticatedUser)
+	.get(
+		"/user/get-user-followers/:userId",
+		async ({ authenticatedUser, params, query }) => {
+			const { userId } = params;
+			const limit = query.limit;
 
-		if (!userExists) {
-			throw new Exception({
-				code: ExceptionCodes.user_not_found,
-				message: "User not found",
-				status: HttpStatus.NOT_FOUND.code,
+			const userExists = await prisma.user.findFirst({
+				where: { id: userId, active: true },
+				select: { id: true },
 			});
-		}
 
-		const authenticatedUser = c.get("authenticatedUser");
-		const authenticatedUserId = authenticatedUser?.id;
+			if (!userExists) {
+				throw new Exception({
+					code: ExceptionCodes.user_not_found,
+					message: "User not found",
+					status: HttpStatus.NOT_FOUND.code,
+				});
+			}
 
-		const cursorDate = query.cursorCreatedAt
-			? new Date(query.cursorCreatedAt)
-			: null;
-		const hasValidCursor =
-			cursorDate !== null &&
-			!Number.isNaN(cursorDate.getTime()) &&
-			query.cursorId;
-		const cursorCondition: Prisma.FollowWhereInput | undefined = hasValidCursor
-			? {
-					OR: [
-						{ createdAt: { lt: cursorDate } },
-						{
-							createdAt: cursorDate,
-							followerId: { lt: query.cursorId },
-						},
-					],
-				}
-			: undefined;
+			const authenticatedUserId = authenticatedUser?.id;
 
-		const connections = await prisma.follow.findMany({
-			where: {
-				followingId: userId,
-				...cursorCondition,
-			},
-			orderBy: [{ createdAt: "desc" }, { followerId: "desc" }],
-			take: limit + 1,
-			select: {
-				followerId: true,
-				createdAt: true,
-				follower: {
-					select: {
-						id: true,
-						username: true,
-						fullName: true,
-						lowQualityProfilePictureFile: {
-							select: { id: true, filename: true },
+			const cursorDate = query.cursorCreatedAt
+				? new Date(query.cursorCreatedAt)
+				: null;
+			const hasValidCursor =
+				cursorDate !== null &&
+				!Number.isNaN(cursorDate.getTime()) &&
+				query.cursorId;
+
+			const where: Prisma.FollowWhereInput = { followingId: userId };
+
+			if (hasValidCursor && query.cursorId) {
+				where.OR = [
+					{ createdAt: { lt: cursorDate } },
+					{
+						createdAt: cursorDate,
+						followerId: { lt: query.cursorId },
+					},
+				];
+			}
+
+			const connections = await prisma.follow.findMany({
+				where,
+				orderBy: [{ createdAt: "desc" }, { followerId: "desc" }],
+				take: limit + 1,
+				select: {
+					followerId: true,
+					createdAt: true,
+					follower: {
+						select: {
+							id: true,
+							username: true,
+							fullName: true,
+							lowQualityProfilePictureFile: {
+								select: { id: true, filename: true },
+							},
+							bestQualityProfilePictureFile: {
+								select: { id: true, filename: true },
+							},
+							createdAt: true,
 						},
-						bestQualityProfilePictureFile: {
-							select: { id: true, filename: true },
-						},
-						createdAt: true,
 					},
 				},
-			},
-		});
-
-		const hasNextPage = connections.length > limit;
-		const items = hasNextPage ? connections.slice(0, limit) : connections;
-		const lastItem = items.at(-1);
-		const listedUserIds = items.map((connection) => connection.follower.id);
-		const users = items.map((connection) => connection.follower);
-
-		const idsOfUsersAuthenticatedUserFollow: string[] = [];
-
-		if (listedUserIds.length > 0) {
-			const follows = await prisma.follow.findMany({
-				where: {
-					followerId: authenticatedUserId,
-					followingId: { in: listedUserIds },
-				},
-				select: { followingId: true },
 			});
-			idsOfUsersAuthenticatedUserFollow.push(
-				...follows.map((follow) => follow.followingId),
-			);
-		}
 
-		const usersToSend = users.map((user) => ({
-			...user,
-			isFollowedByAuthenticatedUser:
-				idsOfUsersAuthenticatedUserFollow.length > 0
-					? idsOfUsersAuthenticatedUserFollow.includes(user.id)
-					: false,
-		}));
+			const hasNextPage = connections.length > limit;
+			const items = hasNextPage ? connections.slice(0, limit) : connections;
+			const lastItem = items.at(-1);
+			const listedUserIds = items.map((connection) => connection.follower.id);
+			const users = items.map((connection) => connection.follower);
 
-		return c.json({
-			users: usersToSend,
-			pagination: {
-				nextCursor:
-					hasNextPage && lastItem
-						? {
-								id: lastItem.followerId,
-								createdAt: lastItem.createdAt.toISOString(),
-							}
-						: null,
-				hasNextPage,
-				limit,
-			},
-		});
-	},
-});
+			const idsOfUsersAuthenticatedUserFollow: string[] = [];
+
+			if (authenticatedUserId && listedUserIds.length > 0) {
+				const follows = await prisma.follow.findMany({
+					where: {
+						followerId: authenticatedUserId,
+						followingId: { in: listedUserIds },
+					},
+					select: { followingId: true },
+				});
+				idsOfUsersAuthenticatedUserFollow.push(
+					...follows.map((follow) => follow.followingId),
+				);
+			}
+
+			const usersToSend = users.map((user) => ({
+				...user,
+				isFollowedByAuthenticatedUser:
+					idsOfUsersAuthenticatedUserFollow.includes(user.id),
+			}));
+
+			return {
+				users: usersToSend,
+				pagination: {
+					nextCursor:
+						hasNextPage && lastItem
+							? {
+									id: lastItem.followerId,
+									createdAt: lastItem.createdAt.toISOString(),
+								}
+							: null,
+					hasNextPage,
+					limit,
+				},
+			};
+		},
+		getUserFollowersRouteSpecs,
+	);
 
 export { getUserFollowersRoute };

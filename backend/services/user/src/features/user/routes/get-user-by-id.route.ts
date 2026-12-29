@@ -1,52 +1,48 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { HttpStatus } from "@/core/constants/http-status";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
-import type { HonoEnv } from "@/core/types/hono-env";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
+import type { RouteSpecs } from "@/core/types/route-specs";
+import { setAuthenticatedUser } from "@/features/authentication/middlewares/set-authenticated-user.middleware";
 import { getPublicUserProfile } from "../services/get-public-user-profile.service";
 import { UserRoutesTag } from "../user.constants";
 
-const routeDef = createRoute({
-	method: "get",
-	path: "/user/get-user-by-id/{userId}",
-	summary: "Get user by ID",
-	tags: [UserRoutesTag],
-	request: {
-		params: z.object({
-			userId: z.string(),
-		}),
+const GetUserByIdRequestParams = z.object({
+	userId: z.string(),
+});
+
+const getUserByIdRouteSpecs = {
+	detail: {
+		summary: "Get user by ID",
+		tags: [UserRoutesTag],
 	},
-	responses: {
-		[HttpStatus.OK.code]: {
-			description: "Success",
+	params: GetUserByIdRequestParams,
+} satisfies RouteSpecs;
+
+const getUserByIdRoute = new Elysia()
+	.use(setAuthenticatedUser)
+	.get(
+		"/user/get-user-by-id/:userId",
+		async ({ authenticatedUser, params }) => {
+			const { userId } = params;
+
+			const user = await getPublicUserProfile(
+				{ id: userId },
+				authenticatedUser?.id,
+			);
+
+			if (!user) {
+				throw new Exception({
+					code: ExceptionCodes.user_not_found,
+					message: "User not found",
+					status: HttpStatus.NOT_FOUND.code,
+				});
+			}
+
+			return user;
 		},
-	},
-});
-
-const getUserByIdRoute = defineOpenAPIRoute<
-	typeof routeDef,
-	HonoEnv
->({
-	route: routeDef,
-	handler: async (c) => {
-		const { userId } = c.req.valid("param");
-		const authenticatedUser = c.get("authenticatedUser");
-
-		const user = await getPublicUserProfile(
-			{ id: userId },
-			authenticatedUser?.id,
-		);
-
-		if (!user) {
-			throw new Exception({
-				code: ExceptionCodes.user_not_found,
-				message: "User not found",
-				status: HttpStatus.NOT_FOUND.code,
-			});
-		}
-
-		return c.json(user);
-	},
-});
+		getUserByIdRouteSpecs,
+	);
 
 export { getUserByIdRoute };

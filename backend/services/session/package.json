@@ -9,12 +9,12 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@hono/zod-openapi": "^1.4.0",
-		"hono": "^4.12.22",
-		"redis": "^6.2.1"
+		"elysia": "^1.4.30",
+		"redis": "^6.2.1",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@scalar/hono-api-reference": "^0.10.13",
+		"@elysiajs/openapi": "^1.4.16",
 		"@types/bun": "latest",
 		"typescript": "^5"
 	}

@@ -1,7 +1,11 @@
 import { getEnv } from "../functions/env.functions";
 
+const ONE_MIB = 1024 * 1024;
+const MAX_REQUEST_BODY_SIZE = 200 * ONE_MIB;
+
 const ServerConfiguration = {
 	port: Number.parseInt(getEnv("PORT", "8005"), 10),
+	maxRequestBodySize: MAX_REQUEST_BODY_SIZE,
 	userServiceUrl: getEnv("USER_SERVICE_URL", "http://localhost:8001"),
 };
 

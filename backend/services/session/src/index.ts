@@ -1,33 +1,41 @@
-import { OpenAPIHono } from "@hono/zod-openapi";
-import { Scalar } from "@scalar/hono-api-reference";
-import { Configurations } from "./core/configurations";
-import { Environments } from "./core/constants/environment.constants";
-import { getRedis } from "./core/databases";
-import { exceptionHandler } from "./core/exceptions/exception.handler";
-import { setAuthenticatedUser } from "./features/authentication/middlewares/set-authenticated-user.middleware";
-import { sessionsRoutes } from "./features/sessions/routes";
+import { openapi } from "@elysiajs/openapi";
+import { Elysia } from "elysia";
+import { Configurations } from "@/core/configurations";
+import { Environments } from "@/core/constants/environment.constants";
+import { getRedis } from "@/core/databases";
+import { exceptionHandler } from "@/core/exceptions/exception.handler";
+import type { RouteSpecs } from "@/core/types/route-specs";
+import { sessionsRoutes } from "@/features/sessions/routes";
 
-const app = new OpenAPIHono();
+const healthRouteSpecs = {
+	detail: { hide: true },
+} satisfies RouteSpecs;
 
-app.use("*", setAuthenticatedUser);
-app.openapiRoutes(sessionsRoutes);
-app.onError(exceptionHandler);
-app.get("/health", async (c) => {
-	const redis = await getRedis();
-	await redis.ping();
-	return c.json({ status: "ok" });
-});
+const app = new Elysia()
+	.onError({ as: "global" }, exceptionHandler)
+	.use(sessionsRoutes)
+	.get(
+		"/health",
+		async () => {
+			const redis = await getRedis();
+			await redis.ping();
+			return { status: "ok", service: "session" };
+		},
+		healthRouteSpecs,
+	);
 
 if (Configurations.environment.nodeEnv === Environments.development) {
-	app.doc("/openapi", {
-		openapi: "3.0.0",
-		info: {
-			version: "1.0.0",
-			title: "Social Media Session Service API",
-		},
-	});
-
-	app.get("/scalar", Scalar({ url: "/openapi" }));
+	app.use(
+		openapi({
+			path: "/scalar",
+			documentation: {
+				info: {
+					version: "1.0.0",
+					title: "Social Media Session Service API",
+				},
+			},
+		}),
+	);
 }
 
 export { app };

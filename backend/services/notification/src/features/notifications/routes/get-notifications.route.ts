@@ -1,106 +1,103 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { prisma } from "@/core/databases";
 import { userServiceClient } from "@/core/service-clients/user-service.client";
-import type { HonoAuthenticatedEnv } from "@/core/types/hono-authenticated-env";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { requireUserAuthentication } from "@/features/authentication/middlewares/require-user-authentication.middleware";
+import type { Prisma } from "@/generated/prisma/client";
 import { NotificationsRoutesTag } from "../notifications.constants";
 
-const routeDef = createRoute({
-	method: "get",
-	path: "/notification/get-notifications",
-	summary: "Get notifications with cursor pagination",
-	tags: [NotificationsRoutesTag],
-	middleware: [requireUserAuthentication],
-	request: {
-		query: z
-			.object({
-				limit: z.coerce.number().int().min(1).max(50).optional().default(25),
-				cursorCreatedAt: z.string().datetime().optional(),
-				cursorId: z.string().min(1).optional(),
-			})
-			.refine(
-				(query) => Boolean(query.cursorCreatedAt) === Boolean(query.cursorId),
-				{ message: "cursorCreatedAt and cursorId must be provided together" },
-			),
+const GetNotificationsRequestQuery = z
+	.object({
+		limit: z.coerce.number().int().min(1).max(50).optional().default(25),
+		cursorCreatedAt: z.string().datetime().optional(),
+		cursorId: z.string().min(1).optional(),
+	})
+	.refine(
+		(query) => Boolean(query.cursorCreatedAt) === Boolean(query.cursorId),
+		{ message: "cursorCreatedAt and cursorId must be provided together" },
+	);
+
+const getNotificationsRouteSpecs = {
+	detail: {
+		summary: "Get notifications with cursor pagination",
+		tags: [NotificationsRoutesTag],
 	},
-	responses: {
-		[HttpStatus.OK.code]: { description: "Notifications" },
-	},
-});
+	query: GetNotificationsRequestQuery,
+} satisfies RouteSpecs;
 
-const getNotificationsRoute = defineOpenAPIRoute<
-	typeof routeDef,
-	HonoAuthenticatedEnv
->({
-	route: routeDef,
-	handler: async (c) => {
-		const authenticatedUserId = c.get("authenticatedUser").id;
+const getNotificationsRoute = new Elysia()
+	.use(requireUserAuthentication)
+	.get(
+		"/notification/get-notifications",
+		async ({ authenticatedUser, query }) => {
+			const { limit, cursorCreatedAt, cursorId } = query;
+			const cursorDate =
+				cursorCreatedAt && cursorId ? new Date(cursorCreatedAt) : undefined;
 
-		const { limit, cursorCreatedAt, cursorId } = c.req.valid("query");
-		const cursorDate =
-			cursorCreatedAt && cursorId ? new Date(cursorCreatedAt) : undefined;
-		const notificationRows = await prisma.notification.findMany({
-			where: {
-				recipientId: authenticatedUserId,
-				...(cursorDate && cursorId
-					? {
-							OR: [
-								{ createdAt: { lt: cursorDate } },
-								{ createdAt: cursorDate, id: { lt: cursorId } },
-							],
-						}
-					: {}),
-			},
-			orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-			take: limit + 1,
-			select: {
-				id: true,
-				initiatorId: true,
-				eventType: true,
-				targetId: true,
-				groupKey: true,
-				isSeen: true,
-				createdAt: true,
-			},
-		});
+			const where: Prisma.NotificationWhereInput = {
+				recipientId: authenticatedUser.id,
+			};
 
-		const hasNextPage = notificationRows.length > limit;
-		const pageRows = hasNextPage
-			? notificationRows.slice(0, limit)
-			: notificationRows;
-		const initiators = await userServiceClient.fetchActiveUsersBatch(
-			pageRows.map((row) => row.initiatorId),
-		);
-		const lastRow = pageRows.at(-1);
+			if (cursorDate && cursorId) {
+				where.OR = [
+					{ createdAt: { lt: cursorDate } },
+					{ createdAt: cursorDate, id: { lt: cursorId } },
+				];
+			}
 
-		return c.json({
-			notifications: pageRows.map((row) => ({
-				id: row.id,
-				eventType: row.eventType,
-				initiatorId: row.initiatorId,
-				targetId: row.targetId,
-				groupKey: row.groupKey,
-				initiator:
-					initiators.users.find(
-						(initiator) => initiator.id === row.initiatorId,
-					) ?? null,
-				isSeen: row.isSeen,
-				createdAt: row.createdAt,
-			})),
-			pagination: {
-				limit,
-				hasNextPage,
-				nextCursor:
-					hasNextPage && lastRow
-						? {
-								createdAt: lastRow.createdAt,
-								id: lastRow.id,
-							}
-						: null,
-			},
-		});
-	},
-});
+			const notificationRows = await prisma.notification.findMany({
+				where,
+				orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+				take: limit + 1,
+				select: {
+					id: true,
+					initiatorId: true,
+					eventType: true,
+					targetId: true,
+					groupKey: true,
+					isSeen: true,
+					createdAt: true,
+				},
+			});
+
+			const hasNextPage = notificationRows.length > limit;
+			const pageRows = hasNextPage
+				? notificationRows.slice(0, limit)
+				: notificationRows;
+			const initiators = await userServiceClient.fetchActiveUsersBatch(
+				pageRows.map((row) => row.initiatorId),
+			);
+			const lastRow = pageRows.at(-1);
+
+			return {
+				notifications: pageRows.map((row) => ({
+					id: row.id,
+					eventType: row.eventType,
+					initiatorId: row.initiatorId,
+					targetId: row.targetId,
+					groupKey: row.groupKey,
+					initiator:
+						initiators.users.find(
+							(initiator) => initiator.id === row.initiatorId,
+						) ?? null,
+					isSeen: row.isSeen,
+					createdAt: row.createdAt,
+				})),
+				pagination: {
+					limit,
+					hasNextPage,
+					nextCursor:
+						hasNextPage && lastRow
+							? {
+									createdAt: lastRow.createdAt,
+									id: lastRow.id,
+								}
+							: null,
+				},
+			};
+		},
+		getNotificationsRouteSpecs,
+	);
 
 export { getNotificationsRoute };

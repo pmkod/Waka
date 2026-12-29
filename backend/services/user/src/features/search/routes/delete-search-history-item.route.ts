@@ -1,42 +1,41 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { prisma } from "@/core/databases";
-import type { HonoAuthenticatedEnv } from "@/core/types/hono-authenticated-env";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { requireUserAuthentication } from "@/features/authentication/middlewares/require-user-authentication.middleware";
 import { SearchRoutesTag } from "../search.constants";
 
-const routeDef = createRoute({
-	method: "delete",
-	path: "/user/delete-search-history-item/{historyId}",
-	summary: "Delete one item from the authenticated user's search history",
-	tags: [SearchRoutesTag],
-	middleware: [requireUserAuthentication],
-	request: { params: z.object({ historyId: z.string() }) },
-	responses: {
-		[HttpStatus.OK.code]: { description: "Search history item deleted" },
-	},
+const DeleteSearchHistoryItemRequestParams = z.object({
+	historyId: z.string(),
 });
 
-const deleteSearchHistoryItemRoute = defineOpenAPIRoute<
-	typeof routeDef,
-	HonoAuthenticatedEnv
->({
-	route: routeDef,
-	handler: async (c) => {
-		const authenticatedUser = c.get("authenticatedUser");
-		const { historyId } = c.req.valid("param");
-
-		const result = await prisma.searchHistory.deleteMany({
-			where: { id: historyId, searcherId: authenticatedUser.id },
-		});
-
-		return c.json({
-			message:
-				result.count > 0
-					? "Search history item deleted successfully"
-					: "Search history item not found",
-		});
+const deleteSearchHistoryItemRouteSpecs = {
+	detail: {
+		summary: "Delete one item from the authenticated user's search history",
+		tags: [SearchRoutesTag],
 	},
-});
+	params: DeleteSearchHistoryItemRequestParams,
+} satisfies RouteSpecs;
+
+const deleteSearchHistoryItemRoute = new Elysia()
+	.use(requireUserAuthentication)
+	.delete(
+		"/user/delete-search-history-item/:historyId",
+		async ({ authenticatedUser, params }) => {
+			const { historyId } = params;
+
+			const result = await prisma.searchHistory.deleteMany({
+				where: { id: historyId, searcherId: authenticatedUser.id },
+			});
+
+			return {
+				message:
+					result.count > 0
+						? "Search history item deleted successfully"
+						: "Search history item not found",
+			};
+		},
+		deleteSearchHistoryItemRouteSpecs,
+	);
 
 export { deleteSearchHistoryItemRoute };

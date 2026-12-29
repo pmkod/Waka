@@ -1,28 +1,21 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { prisma } from "@/core/databases";
-import type { HonoEnv } from "@/core/types/hono-env";
-import { UserRoutesTag } from "../user.constants";
+import type { RouteSpecs } from "@/core/types/route-specs";
 
-const routeDef = createRoute({
-	method: "get",
-	path: "/internal/user/get-active-user/{userId}",
-	summary: "Get an active user by ID",
-	tags: [UserRoutesTag],
-	request: {
-		params: z.object({ userId: z.string().nonempty() }),
-	},
-	responses: {
-		[HttpStatus.OK.code]: {
-			description: "Matched active user, or null if the user is inactive",
-		},
-	},
+const GetActiveUserRequestParams = z.object({
+	userId: z.string().nonempty(),
 });
 
-const getActiveUserRoute = defineOpenAPIRoute<typeof routeDef, HonoEnv>({
-	route: routeDef,
-	handler: async (c) => {
-		const { userId } = c.req.valid("param");
+const getActiveUserRouteSpecs = {
+	detail: { hide: true },
+	params: GetActiveUserRequestParams,
+} satisfies RouteSpecs;
+
+const getActiveUserRoute = new Elysia().get(
+	"/internal/user/get-active-user/:userId",
+	async ({ params }) => {
+		const { userId } = params;
 		const user = await prisma.user.findFirst({
 			where: { id: userId, active: true },
 			select: {
@@ -38,8 +31,9 @@ const getActiveUserRoute = defineOpenAPIRoute<typeof routeDef, HonoEnv>({
 			},
 		});
 
-		return c.json({ user });
+		return { user };
 	},
-});
+	getActiveUserRouteSpecs,
+);
 
 export { getActiveUserRoute };

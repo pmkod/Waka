@@ -1,41 +1,28 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
-import type { HonoAuthenticatedEnv } from "@/core/types/hono-authenticated-env";
+import { Elysia } from "elysia";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { requireUserAuthentication } from "@/features/authentication/middlewares/require-user-authentication.middleware";
 import { SessionsRoutesTag } from "../sessions.constants";
 import { sessionService } from "../sessions.service";
-import { SessionSchema } from "../sessions.validation-schemas";
 
-const routeDef = createRoute({
-	method: "get",
-	path: "/session/get-all-active-sessions",
-	summary: "Get all active sessions for a user",
-	tags: [SessionsRoutesTag],
-	middleware: [requireUserAuthentication],
-	responses: {
-		[HttpStatus.OK.code]: {
-			description: "Active sessions",
-			content: {
-				"application/json": {
-					schema: z.object({ sessions: z.array(SessionSchema) }),
-				},
-			},
+const getAllActiveSessionsRouteSpecs = {
+	detail: {
+		summary: "Get all active sessions for a user",
+		tags: [SessionsRoutesTag],
+	},
+} satisfies RouteSpecs;
+
+const getAllActiveSessionsRoute = new Elysia()
+	.use(requireUserAuthentication)
+	.get(
+		"/session/get-all-active-sessions",
+		async ({ authenticatedUser }) => {
+			const sessions = await sessionService.getAllActiveSessions(
+				authenticatedUser.id,
+			);
+
+			return { sessions };
 		},
-	},
-});
-
-const getAllActiveSessionsRoute = defineOpenAPIRoute<
-	typeof routeDef,
-	HonoAuthenticatedEnv
->({
-	route: routeDef,
-	handler: async (c) => {
-		const authenticatedUser = c.get("authenticatedUser");
-		const sessions = await sessionService.getAllActiveSessions(
-			authenticatedUser.id,
-		);
-		return c.json({ sessions });
-	},
-});
+		getAllActiveSessionsRouteSpecs,
+	);
 
 export { getAllActiveSessionsRoute };

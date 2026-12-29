@@ -1,10 +1,11 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { getRequestClientMetadata } from "@/core/functions/request.functions";
 import { sessionServiceClient } from "@/core/service-clients/session-service.client";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import {
 	AuthenticationRoutesTag,
 	UserVerificationGoals,
@@ -13,38 +14,21 @@ import {
 	hashPassword,
 	isUserVerificationExpired,
 } from "../authentication.functions";
-import {
-	AuthenticatedResponseSchema,
-	NewPasswordValidationSchema,
-} from "../authentication.validation-schemas";
+import { NewPasswordValidationSchema } from "../authentication.validation-schemas";
 import { verifyIfUserVerificationCompleted } from "../user-verification.service";
 
-const newPasswordRoute = defineOpenAPIRoute({
-	route: createRoute({
-		method: "post",
-		path: "/user/new-password",
+const newPasswordRouteSpecs = {
+	detail: {
 		summary: "Set new password after verification",
 		tags: [AuthenticationRoutesTag],
-		request: {
-			body: {
-				content: {
-					"application/json": {
-						schema: NewPasswordValidationSchema,
-					},
-				},
-			},
-		},
-		responses: {
-			[HttpStatus.OK.code]: {
-				description: "Password updated successfully",
-				content: {
-					"application/json": { schema: AuthenticatedResponseSchema },
-				},
-			},
-		},
-	}),
-	handler: async (c) => {
-		const { userVerification, newPassword } = c.req.valid("json");
+	},
+	body: NewPasswordValidationSchema,
+} satisfies RouteSpecs;
+
+const newPasswordRoute = new Elysia().post(
+	"/user/new-password",
+	async ({ body, headers }) => {
+		const { userVerification, newPassword } = body;
 
 		const verificationInDb = await verifyIfUserVerificationCompleted({
 			id: userVerification.id,
@@ -74,7 +58,7 @@ const newPasswordRoute = defineOpenAPIRoute({
 			data: { password: hashedPassword },
 		});
 
-		const { ipAddress, userAgent } = getRequestClientMetadata(c);
+		const { ipAddress, userAgent } = getRequestClientMetadata(headers);
 
 		const { session } = await sessionServiceClient.createSession({
 			userId: user.id,
@@ -87,8 +71,9 @@ const newPasswordRoute = defineOpenAPIRoute({
 			data: { goalAchievedAt: new Date() },
 		});
 
-		return c.json({ session });
+		return { session };
 	},
-});
+	newPasswordRouteSpecs,
+);
 
 export { newPasswordRoute };

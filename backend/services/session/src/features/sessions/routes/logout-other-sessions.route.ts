@@ -1,42 +1,29 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
-import { HttpStatus } from "@/core/constants/http-status";
-import type { HonoAuthenticatedEnv } from "@/core/types/hono-authenticated-env";
+import { Elysia } from "elysia";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { requireUserAuthentication } from "@/features/authentication/middlewares/require-user-authentication.middleware";
 import { SessionsRoutesTag } from "../sessions.constants";
 import { sessionService } from "../sessions.service";
 
-const routeDef = createRoute({
-	method: "post",
-	path: "/session/logout-other-sessions",
-	summary: "Disable every session except the current one",
-	tags: [SessionsRoutesTag],
-	middleware: [requireUserAuthentication],
-	responses: {
-		[HttpStatus.OK.code]: {
-			description: "Other sessions disabled",
-			content: {
-				"application/json": {
-					schema: z.object({ disabledCount: z.number().int().nonnegative() }),
-				},
-			},
+const logoutOtherSessionsRouteSpecs = {
+	detail: {
+		summary: "Disable every session except the current one",
+		tags: [SessionsRoutesTag],
+	},
+} satisfies RouteSpecs;
+
+const logoutOtherSessionsRoute = new Elysia()
+	.use(requireUserAuthentication)
+	.post(
+		"/session/logout-other-sessions",
+		async ({ authenticatedUser }) => {
+			const disabledCount = await sessionService.disableAllOtherSessions(
+				authenticatedUser.id,
+				authenticatedUser.sessionId,
+			);
+
+			return { disabledCount };
 		},
-	},
-});
-
-const logoutOtherSessionsRoute = defineOpenAPIRoute<
-	typeof routeDef,
-	HonoAuthenticatedEnv
->({
-	route: routeDef,
-	handler: async (c) => {
-		const authenticatedUser = c.get("authenticatedUser");
-
-		const disabledCount = await sessionService.disableAllOtherSessions(
-			authenticatedUser.id,
-			authenticatedUser.sessionId,
-		);
-		return c.json({ disabledCount });
-	},
-});
+		logoutOtherSessionsRouteSpecs,
+	);
 
 export { logoutOtherSessionsRoute };

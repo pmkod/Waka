@@ -1,60 +1,36 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
-import { SessionsRoutesTag } from "../sessions.constants";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { sessionService } from "../sessions.service";
-import {
-	CreateSessionRequestBody,
-	SessionWithTokenSchema,
-} from "../sessions.validation-schemas";
+import { CreateSessionRequestBody } from "../sessions.validation-schemas";
 
 const normalizeHeader = (value: string | undefined, maxLength: number) => {
 	const normalizedValue = value?.trim();
 	return normalizedValue ? normalizedValue.slice(0, maxLength) : null;
 };
 
-const routeDef = createRoute({
-	method: "post",
-	path: "/internal/session/create-session",
-	summary: "Create a session from a trusted service",
-	tags: [SessionsRoutesTag],
-	request: {
-		body: {
-			content: {
-				"application/json": { schema: CreateSessionRequestBody },
-			},
-		},
-	},
-	responses: {
-		[HttpStatus.CREATED.code]: {
-			description: "Session created",
-			content: {
-				"application/json": {
-					schema: z.object({ session: SessionWithTokenSchema }),
-				},
-			},
-		},
-	},
-});
+const createSessionRouteSpecs = {
+	detail: { hide: true },
+	body: CreateSessionRequestBody,
+} satisfies RouteSpecs;
 
-const createSessionRoute = defineOpenAPIRoute({
-	route: routeDef,
-	handler: async (c) => {
-		const data = c.req.valid("json");
-		const forwardedIpAddress = c.req.header("x-forwarded-for")?.split(",")[0];
+const createSessionRoute = new Elysia().post(
+	"/internal/session/create-session",
+	async ({ body, headers, set }) => {
+		const forwardedIpAddress = headers["x-forwarded-for"]?.split(",")[0];
 		const session = await sessionService.createSession({
-			userId: data.userId,
+			userId: body.userId,
 			ipAddress:
-				data.ipAddress ??
-				normalizeHeader(
-					forwardedIpAddress ?? c.req.header("x-real-ip"),
-					255,
-				),
+				body.ipAddress ??
+				normalizeHeader(forwardedIpAddress ?? headers["x-real-ip"], 255),
 			userAgent:
-				data.userAgent ?? normalizeHeader(c.req.header("user-agent"), 1024),
+				body.userAgent ?? normalizeHeader(headers["user-agent"], 1024),
 		});
 
-		return c.json({ session }, HttpStatus.CREATED.code);
+		set.status = HttpStatus.CREATED.code;
+		return { session };
 	},
-});
+	createSessionRouteSpecs,
+);
 
 export { createSessionRoute };

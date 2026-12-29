@@ -1,40 +1,28 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { HttpStatus } from "@/core/constants/http-status";
 import { Exception } from "@/core/exceptions/exception";
 import { getS3File } from "@/core/services/storage.service";
-import { parseVideoRange } from "../video-range";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { MediaRoutesTag } from "../media.constants";
+import { parseVideoRange } from "../video-range";
 
-const routeDef = createRoute({
-	method: "get",
-	path: "/content/get-video/{fileName}",
-	summary: "Serve video file from S3 with Range streaming support",
-	tags: [MediaRoutesTag],
-	request: {
-		params: z.object({
-			fileName: z.string(),
-		}),
-	},
-	responses: {
-		[HttpStatus.OK.code]: {
-			description: "Video stream (Full content)",
-		},
-		[HttpStatus.PARTIAL_CONTENT.code]: {
-			description: "Video stream (Partial content - Range)",
-		},
-		[HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE.code]: {
-			description: "Requested range not satisfiable",
-		},
-		[HttpStatus.NOT_FOUND.code]: {
-			description: "Video not found",
-		},
-	},
+const GetVideoRequestParams = z.object({
+	fileName: z.string(),
 });
 
-const getVideoRoute = defineOpenAPIRoute({
-	route: routeDef,
-	handler: async (c) => {
-		const { fileName } = c.req.valid("param");
+const getVideoRouteSpecs = {
+	detail: {
+		summary: "Serve video file from S3 with Range streaming support",
+		tags: [MediaRoutesTag],
+	},
+	params: GetVideoRequestParams,
+} satisfies RouteSpecs;
+
+const getVideoRoute = new Elysia().get(
+	"/content/get-video/:fileName",
+	async ({ params, headers, request }) => {
+		const { fileName } = params;
 
 		const s3File = getS3File({ fileName });
 		const exists = await s3File.exists();
@@ -53,18 +41,17 @@ const getVideoRoute = defineOpenAPIRoute({
 		else if (ext === "mov") mimeType = "video/quicktime";
 
 		const fileSize = (await s3File.stat()).size;
-		const rangeHeader = c.req.header("range");
+		const rangeHeader = headers.range;
 
 		if (rangeHeader) {
 			const range = parseVideoRange(rangeHeader, fileSize);
 			if (!range) {
-				return c.text(
-					"Requested range not satisfiable",
-					HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE.code,
-					{
+				return new Response("Requested range not satisfiable", {
+					status: HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE.code,
+					headers: {
 						"Content-Range": `bytes */${fileSize}`,
 					},
-				);
+				});
 			}
 			const { start, end } = range;
 
@@ -73,7 +60,7 @@ const getVideoRoute = defineOpenAPIRoute({
 			// explicitly and relay the stream, without buffering the whole video.
 			const partial = await fetch(s3File.presign({ expiresIn: 60 }), {
 				headers: { Range: `bytes=${start}-${end}` },
-				signal: c.req.raw.signal,
+				signal: request.signal,
 			});
 			if (partial.status !== HttpStatus.PARTIAL_CONTENT.code || !partial.body) {
 				await partial.body?.cancel();
@@ -83,22 +70,29 @@ const getVideoRoute = defineOpenAPIRoute({
 				});
 			}
 
-			return c.body(partial.body, HttpStatus.PARTIAL_CONTENT.code, {
-				"Content-Range": `bytes ${start}-${end}/${fileSize}`,
-				"Accept-Ranges": "bytes",
-				"Content-Length": chunkSize.toString(),
-				"Content-Type": mimeType,
-				"Cache-Control": "public, max-age=31536000, immutable",
+			return new Response(partial.body, {
+				status: HttpStatus.PARTIAL_CONTENT.code,
+				headers: {
+					"Content-Range": `bytes ${start}-${end}/${fileSize}`,
+					"Accept-Ranges": "bytes",
+					"Content-Length": chunkSize.toString(),
+					"Content-Type": mimeType,
+					"Cache-Control": "public, max-age=31536000, immutable",
+				},
 			});
 		}
 
-		return c.body(s3File.stream(), HttpStatus.OK.code, {
-			"Content-Type": mimeType,
-			"Accept-Ranges": "bytes",
-			"Content-Length": fileSize.toString(),
-			"Cache-Control": "public, max-age=31536000, immutable",
+		return new Response(s3File.stream(), {
+			status: HttpStatus.OK.code,
+			headers: {
+				"Content-Type": mimeType,
+				"Accept-Ranges": "bytes",
+				"Content-Length": fileSize.toString(),
+				"Cache-Control": "public, max-age=31536000, immutable",
+			},
 		});
 	},
-});
+	getVideoRouteSpecs,
+);
 
 export { getVideoRoute };

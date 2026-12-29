@@ -1,47 +1,31 @@
-import { createRoute, defineOpenAPIRoute } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
 import { HttpStatus } from "@/core/constants/http-status";
 import { prisma } from "@/core/databases";
-import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { Exception } from "@/core/exceptions/exception";
+import { ExceptionCodes } from "@/core/exceptions/exception.codes";
 import { getRequestClientMetadata } from "@/core/functions/request.functions";
 import { sessionServiceClient } from "@/core/service-clients/session-service.client";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import {
 	AuthenticationRoutesTag,
 	UserVerificationGoals,
 } from "../authentication.constants";
 import { isUserVerificationExpired } from "../authentication.functions";
-import {
-	AuthenticatedResponseSchema,
-	CompleteLoginValidationSchema,
-} from "../authentication.validation-schemas";
+import { CompleteLoginValidationSchema } from "../authentication.validation-schemas";
 import { verifyIfUserVerificationCompleted } from "../user-verification.service";
 
-const completeLoginRoute = defineOpenAPIRoute({
-	route: createRoute({
-		method: "post",
-		path: "/user/complete-login",
+const completeLoginRouteSpecs = {
+	detail: {
 		summary: "Complete login",
 		tags: [AuthenticationRoutesTag],
-		request: {
-			body: {
-				content: {
-					"application/json": {
-						schema: CompleteLoginValidationSchema,
-					},
-				},
-			},
-		},
-		responses: {
-			[HttpStatus.OK.code]: {
-				description: "Success",
-				content: {
-					"application/json": { schema: AuthenticatedResponseSchema },
-				},
-			},
-		},
-	}),
-	handler: async (c) => {
-		const { userVerification } = c.req.valid("json");
+	},
+	body: CompleteLoginValidationSchema,
+} satisfies RouteSpecs;
+
+const completeLoginRoute = new Elysia().post(
+	"/user/complete-login",
+	async ({ body, headers }) => {
+		const { userVerification } = body;
 
 		const verificationInDb = await verifyIfUserVerificationCompleted({
 			id: userVerification.id,
@@ -67,7 +51,7 @@ const completeLoginRoute = defineOpenAPIRoute({
 		const user = await prisma.user.findUniqueOrThrow({
 			where: { id: verificationInDb.userId, active: true },
 		});
-		const { ipAddress, userAgent } = getRequestClientMetadata(c);
+		const { ipAddress, userAgent } = getRequestClientMetadata(headers);
 
 		const { session } = await sessionServiceClient.createSession({
 			userId: user.id,
@@ -82,8 +66,9 @@ const completeLoginRoute = defineOpenAPIRoute({
 			},
 		});
 
-		return c.json({ session });
+		return { session };
 	},
-});
+	completeLoginRouteSpecs,
+);
 
 export { completeLoginRoute };

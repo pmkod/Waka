@@ -1,33 +1,27 @@
-import { createRoute, defineOpenAPIRoute, z } from "@hono/zod-openapi";
+import { Elysia } from "elysia";
+import { z } from "zod";
 import { HttpStatus } from "@/core/constants/http-status";
 import { Exception } from "@/core/exceptions/exception";
 import { getS3File } from "@/core/services/storage.service";
+import type { RouteSpecs } from "@/core/types/route-specs";
 import { MediaRoutesTag } from "../media.constants";
 
-const routeDef = createRoute({
-	method: "get",
-	path: "/content/get-image/{fileName}",
-	summary: "Serve image file from S3",
-	tags: [MediaRoutesTag],
-	request: {
-		params: z.object({
-			fileName: z.string(),
-		}),
-	},
-	responses: {
-		[HttpStatus.OK.code]: {
-			description: "Image stream",
-		},
-		[HttpStatus.NOT_FOUND.code]: {
-			description: "Image not found",
-		},
-	},
+const GetImageRequestParams = z.object({
+	fileName: z.string(),
 });
 
-const getImageRoute = defineOpenAPIRoute({
-	route: routeDef,
-	handler: async (c) => {
-		const { fileName } = c.req.valid("param");
+const getImageRouteSpecs = {
+	detail: {
+		summary: "Serve image file from S3",
+		tags: [MediaRoutesTag],
+	},
+	params: GetImageRequestParams,
+} satisfies RouteSpecs;
+
+const getImageRoute = new Elysia().get(
+	"/content/get-image/:fileName",
+	async ({ params }) => {
+		const { fileName } = params;
 
 		const s3File = getS3File({ fileName });
 		const exists = await s3File.exists();
@@ -46,11 +40,15 @@ const getImageRoute = defineOpenAPIRoute({
 		else if (ext === "gif") mimeType = "image/gif";
 		else if (ext === "svg") mimeType = "image/svg+xml";
 
-		return c.body(s3File.stream(), HttpStatus.OK.code, {
-			"Content-Type": mimeType,
-			"Cache-Control": "public, max-age=31536000, immutable",
+		return new Response(s3File.stream(), {
+			status: HttpStatus.OK.code,
+			headers: {
+				"Content-Type": mimeType,
+				"Cache-Control": "public, max-age=31536000, immutable",
+			},
 		});
 	},
-});
+	getImageRouteSpecs,
+);
 
 export { getImageRoute };

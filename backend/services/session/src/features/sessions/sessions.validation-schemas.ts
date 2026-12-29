@@ -1,21 +1,7 @@
-import { z } from "@hono/zod-openapi";
+import { z } from "zod";
 
 const SessionIdSchema = z.string().uuid();
 const UserIdSchema = z.string().trim().min(1).max(128);
-
-const SessionSchema = z.object({
-	id: SessionIdSchema,
-	active: z.boolean(),
-	logoutAt: z.string().datetime().nullable(),
-	userId: UserIdSchema,
-	ipAddress: z.string().nullable(),
-	userAgent: z.string().nullable(),
-	createdAt: z.string().datetime(),
-});
-
-const SessionWithTokenSchema = SessionSchema.extend({
-	token: z.string().min(1),
-});
 
 const CreateSessionRequestBody = z.object({
 	userId: UserIdSchema,
@@ -35,7 +21,5 @@ const VerifySessionRequestBody = z.object({
 export {
 	CreateSessionRequestBody,
 	SessionIdParams,
-	SessionSchema,
-	SessionWithTokenSchema,
 	VerifySessionRequestBody,
 };

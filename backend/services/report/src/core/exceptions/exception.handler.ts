@@ -1,43 +1,81 @@
-import type { ErrorHandler } from "hono";
-import { HTTPException } from "hono/http-exception";
+import type { ErrorHandler } from "elysia";
+import { Prisma } from "@/generated/prisma/client";
 import { HttpStatus } from "../constants/http-status";
-import { ExceptionCodes } from "./exception.codes";
 import { Exception } from "./exception";
+import { ExceptionCodes } from "./exception.codes";
 
-const exceptionHandler: ErrorHandler = (err, c) => {
-	if (err instanceof Exception) {
-		return c.json(
-			{
-				error: {
-					message: err.message || "Something went wrong",
-					code: err.code || ExceptionCodes.something_went_wrong,
-				},
+const exceptionHandler: ErrorHandler = ({ error, set, code }) => {
+	if (error instanceof Exception) {
+		set.status = error.status ?? HttpStatus.INTERNAL_SERVER_ERROR.code;
+		return {
+			error: {
+				message: error.message || "Something went wrong",
+				code: error.code || ExceptionCodes.something_went_wrong,
 			},
-			err.status ?? HttpStatus.INTERNAL_SERVER_ERROR.code,
-		);
+		};
 	}
-	if (err instanceof HTTPException) {
-		return c.json(
-			{
+
+	if (error instanceof Prisma.PrismaClientKnownRequestError) {
+		if (error.code === "P2002") {
+			set.status = HttpStatus.CONFLICT.code;
+			return {
 				error: {
-					message: err.message || "Something went wrong",
+					message: "A record with these values already exists.",
 					code: ExceptionCodes.something_went_wrong,
 				},
-			},
-			err.status,
-		);
+			};
+		}
+
+		if (error.code === "P2025") {
+			set.status = HttpStatus.NOT_FOUND.code;
+			return {
+				error: {
+					message: "The requested record was not found.",
+					code: ExceptionCodes.something_went_wrong,
+				},
+			};
+		}
 	}
 
-	console.error("[REPORT SERVICE ERROR]", err.message);
-	return c.json(
-		{
+	if (code === "VALIDATION") {
+		set.status = HttpStatus.BAD_REQUEST.code;
+		return {
 			error: {
-				message: "Something went wrong",
+				message: "Validation failed",
 				code: ExceptionCodes.something_went_wrong,
 			},
+		};
+	}
+
+	if (code === "PARSE") {
+		set.status = HttpStatus.BAD_REQUEST.code;
+		return {
+			error: {
+				message: "Malformed request body",
+				code: ExceptionCodes.something_went_wrong,
+			},
+		};
+	}
+
+	if (code === "NOT_FOUND") {
+		set.status = HttpStatus.NOT_FOUND.code;
+		return {
+			error: {
+				message: "Not Found",
+				code: ExceptionCodes.something_went_wrong,
+			},
+		};
+	}
+
+	console.error("[REPORT SERVICE ERROR]", error);
+
+	set.status = HttpStatus.INTERNAL_SERVER_ERROR.code;
+	return {
+		error: {
+			message: "Something went wrong",
+			code: ExceptionCodes.something_went_wrong,
 		},
-		HttpStatus.INTERNAL_SERVER_ERROR.code,
-	);
+	};
 };
 
 export { exceptionHandler };

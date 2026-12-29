@@ -1,56 +1,61 @@
-import { Hono } from "hono";
-import { cors } from "hono/cors";
+import { cors } from "@elysiajs/cors";
+import { Elysia } from "elysia";
 import { Configurations } from "./configurations";
 import { HttpStatus } from "./constants/http-status";
-import { exceptionHandler } from "./exceptions/exception.handler";
 import { Exception } from "./exceptions/exception";
-import { findRoute, isInternalPath } from "./router";
+import { exceptionHandler } from "./exceptions/exception.handler";
 import { verifyAuthorizationHeader } from "./middleware/verify-authorization-header";
+import { findRoute, isInternalPath } from "./router";
 import { sendTo } from "./send";
-import type { ApiApiGatewayVariables } from "./types/gateway-variables";
 
-const app = new Hono<{ Variables: ApiApiGatewayVariables }>();
+const app = new Elysia()
+	.onError({ as: "global" }, exceptionHandler)
+	.onRequest(({ request }) => {
+		const pathname = new URL(request.url).pathname;
 
-app.use("*", async (c, next) => {
-	if (isInternalPath(c.req.path)) {
-		throw new Exception({
-			message: "Route not found in API Gateway",
-			status: HttpStatus.NOT_FOUND.code,
+		if (isInternalPath(pathname)) {
+			throw new Exception({
+				message: "Route not found in API Gateway",
+				status: HttpStatus.NOT_FOUND.code,
+			});
+		}
+	})
+	.use(cors(Configurations.cors))
+	.get("/health", () => ({ status: "ok", service: "api-gateway" }))
+	.all("*", async ({ request }) => {
+		const pathname = new URL(request.url).pathname;
+
+		if (isInternalPath(pathname)) {
+			throw new Exception({
+				message: "Route not found in API Gateway",
+				status: HttpStatus.NOT_FOUND.code,
+			});
+		}
+
+		const route = findRoute(pathname);
+		if (!route) {
+			throw new Exception({
+				message: "Route not found in API Gateway",
+				status: HttpStatus.NOT_FOUND.code,
+			});
+		}
+
+		const authorizationHeader = request.headers.get("Authorization");
+		const authenticatedUser = authorizationHeader
+			? (await verifyAuthorizationHeader(authorizationHeader)).authenticatedUser
+			: undefined;
+
+		return await sendTo({
+			request,
+			target: route.target,
+			authenticatedUser,
 		});
-	}
-
-	await next();
-});
-
-app.use(cors(Configurations.cors));
-app.onError(exceptionHandler);
-app.get("/health", (c) => c.json({ status: "ok" }));
-
-app.use("*", async (c) => {
-	const route = findRoute(c.req.path);
-
-	if (!route) {
-		throw new Exception({
-			message: "Route not found in API Gateway",
-			status: HttpStatus.NOT_FOUND.code,
-		});
-	}
-
-	const authorizationHeader = c.req.header("Authorization");
-	if (!authorizationHeader) {
-		return await sendTo({ c, target: route.target });
-	}
-
-	const { authenticatedUser } = await verifyAuthorizationHeader(
-		authorizationHeader,
-	);
-
-	return await sendTo({ c, target: route.target, authenticatedUser });
-});
+	});
 
 export { app };
 
 export default {
 	port: Configurations.server.port,
+	maxRequestBodySize: Configurations.server.maxRequestBodySize,
 	fetch: app.fetch,
 };

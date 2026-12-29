@@ -1,30 +1,39 @@
-import { OpenAPIHono } from "@hono/zod-openapi";
-import { Scalar } from "@scalar/hono-api-reference";
-import { Configurations } from "./core/configurations";
-import { Environments } from "./core/constants/environment.constants";
-import { exceptionHandler } from "./core/exceptions/exception.handler";
-import { setAuthenticatedUser } from "./features/authentication/middlewares/set-authenticated-user.middleware";
-import { notificationsRoutes } from "./features/notifications/routes";
+import { openapi } from "@elysiajs/openapi";
+import { Elysia } from "elysia";
+import { Configurations } from "@/core/configurations";
+import { Environments } from "@/core/constants/environment.constants";
+import { exceptionHandler } from "@/core/exceptions/exception.handler";
+import type { RouteSpecs } from "@/core/types/route-specs";
+import { notificationsRoutes } from "@/features/notifications/routes";
 
-const app = new OpenAPIHono();
+const healthRouteSpecs = {
+	detail: { hide: true },
+} satisfies RouteSpecs;
 
-app.use("*", setAuthenticatedUser);
-app.openapiRoutes(notificationsRoutes);
-
-app.onError(exceptionHandler);
-app.get("/health", (c) => c.json({ status: "ok" }));
+const app = new Elysia()
+	.onError({ as: "global" }, exceptionHandler)
+	.use(notificationsRoutes)
+	.get(
+		"/health",
+		() => ({ status: "ok", service: "notification" }),
+		healthRouteSpecs,
+	);
 
 if (Configurations.environment.nodeEnv === Environments.development) {
-	app.doc("/openapi", {
-		openapi: "3.0.0",
-		info: {
-			version: "1.0.0",
-			title: "Social Media Notification Service API",
-		},
-	});
-
-	app.get("/scalar", Scalar({ url: "/openapi" }));
+	app.use(
+		openapi({
+			path: "/scalar",
+			documentation: {
+				info: {
+					version: "1.0.0",
+					title: "Social Media Notification Service API",
+				},
+			},
+		}),
+	);
 }
+
+export { app };
 
 export default {
 	port: Configurations.server.port,
